@@ -2,9 +2,12 @@
 
 import os
 import re
+import shlex
 import subprocess
 import time
 from datetime import datetime
+from importlib import resources
+from typing import Optional
 
 JOB_NAME_PREFIX = "sc-"
 # Also match jobs created with the old prefix
@@ -93,6 +96,8 @@ def build_sbatch_command(params):
 
     job_name = params.get("job_name") or derive_job_name(directory)
     cmd_parts.append(f"--job-name={job_name}")
+    # Tag the job so the shell env hook recognises it even with a custom name
+    cmd_parts.append(f"--comment={JOB_COMMENT}")
 
     option_map = {
         "account": "--account",
@@ -182,91 +187,89 @@ def expand_node_list(nodelist):
 
 
 PIXI_ENV_SCRIPT = ".slurm-code-pixi-env.sh"
-SLURM_ENV_SCRIPT = ".slurm-code-slurm-env.sh"
-LOADER_SCRIPT = ".slurm-code-env.sh"  # written to ~ on each submit
+HOOK_SCRIPT = ".slurm-code-hook.sh"  # static env hook in ~, sourced from ~/.bashrc
+HOOK_BASHRC_LINE = f"[ -f ~/{HOOK_SCRIPT} ] && . ~/{HOOK_SCRIPT}"
+PIXI_BASHRC_LINE = f"[ -f {PIXI_ENV_SCRIPT} ] && source {PIXI_ENV_SCRIPT}"
+JOB_COMMENT = "slurm-code"  # sbatch --comment tag identifying slurm-code jobs
 
-# Mapping from scontrol field names to SLURM environment variable names
-_SCONTROL_TO_ENV = {
-    "JobId": "VS_SLURM_JOB_ID",
-    "JobName": "VS_SLURM_JOB_NAME",
-    "Partition": "VS_SLURM_JOB_PARTITION",
-    "Account": "VS_SLURM_JOB_ACCOUNT",
-    "NumNodes": "VS_SLURM_JOB_NUM_NODES",
-    "NumCPUs": "VS_SLURM_CPUS_ON_NODE",
-    "NodeList": "VS_SLURM_JOB_NODELIST",
-    "TimeLimit": "VS_SLURM_TIMELIMIT",
-    "WorkDir": "VS_SLURM_SUBMIT_DIR",
-}
+# Files written by slurm-code <= 0.1.32; removed by setup_env_hook().
+LEGACY_SLURM_ENV_SCRIPT = ".slurm-code-slurm-env.sh"
+LEGACY_LOADER_SCRIPT = ".slurm-code-env.sh"
+
+_HOOK_EOF = "SLURM_CODE_HOOK_EOF"
 
 
-def _parse_scontrol_output(output):
-    """Parse scontrol show job output into a dict of key=value pairs."""
-    fields = {}
-    for token in re.split(r"\s+", output):
-        if "=" in token:
-            key, _, value = token.partition("=")
-            fields[key] = value
-    return fields
+def load_env_hook() -> str:
+    """Return the content of the static SLURM environment hook script."""
+    return (
+        resources.files("slurm_code")
+        .joinpath("data/slurm-env-hook.sh")
+        .read_text(encoding="utf-8")
+    )
 
 
-def setup_slurm_env(jobid, directory, host="gdk"):
-    """Write SLURM environment variables for a job to a script in the project directory.
+def build_env_hook_setup_script(directory: Optional[str] = None) -> str:
+    """Build the remote bash script that installs the hook and removes legacy files.
 
-    Queries ``scontrol show job`` and writes export statements to
-    ``<directory>/.slurm-code-slurm-env.sh`` so that VSCode terminals
-    have access to the standard SLURM variables.
+    The script, run with ``bash -s`` on the remote host:
 
-    Also extracts mem-per-cpu from ReqTRES when available.
+    1. Writes ``~/.slurm-code-hook.sh`` atomically (temp file + ``mv``), so a
+       shell starting concurrently never sources a half-written file.
+    2. Removes the legacy loader ``~/.slurm-code-env.sh`` and the per-project
+       ``.slurm-code-slurm-env.sh`` file it points to.
+    3. Removes ``<directory>/.slurm-code-slurm-env.sh`` if *directory* is given.
+    """
+    hook = load_env_hook()
+    if _HOOK_EOF in hook:
+        raise ValueError("Hook script must not contain the heredoc delimiter")
+    if not hook.endswith("\n"):
+        hook += "\n"
+    lines = [
+        "set -u",
+        "umask 022",
+        f"tmp=\"$HOME/{HOOK_SCRIPT}.tmp.$$\"",
+        f"if cat > \"$tmp\" <<'{_HOOK_EOF}'",
+        hook + _HOOK_EOF,
+        "then",
+        f"    mv -f \"$tmp\" \"$HOME/{HOOK_SCRIPT}\" || {{ rm -f \"$tmp\"; exit 1; }}",
+        "else",
+        "    rm -f \"$tmp\"",
+        "    exit 1",
+        "fi",
+        f"loader=\"$HOME/{LEGACY_LOADER_SCRIPT}\"",
+        "if [ -f \"$loader\" ]; then",
+        "    sed -n 's|^\\[ -f \\(.*/" + LEGACY_SLURM_ENV_SCRIPT.replace(".", "\\.")
+        + "\\) \\].*|\\1|p' \"$loader\" |",
+        "        while IFS= read -r f; do rm -f -- \"$f\"; done",
+        "    rm -f -- \"$loader\"",
+        "fi",
+    ]
+    if directory:
+        lines.append(
+            f"rm -f -- {shlex.quote(directory.rstrip('/') + '/' + LEGACY_SLURM_ENV_SCRIPT)}"
+        )
+    lines.append("exit 0")
+    return "\n".join(lines) + "\n"
+
+
+def setup_env_hook(directory: Optional[str] = None, host: str = "gdk") -> bool:
+    """Install the static SLURM env hook on the remote and remove legacy env files.
+
+    The hook (``~/.slurm-code-hook.sh``) looks up the slurm-code job running
+    on the current node each time an interactive shell starts, so no
+    job-specific state is ever written to disk. It is identical for every
+    job; rewriting it on each submit/reconnect just keeps it up to date.
 
     Returns True on success, False on failure.
     """
-    try:
-        output = run_remote(f"scontrol show job {jobid}", host)
-    except RuntimeError:
-        return False
-
-    fields = _parse_scontrol_output(output)
-
-    lines = ["# SLURM environment variables for job (generated by slurm-code)"]
-    for scontrol_key, env_var in _SCONTROL_TO_ENV.items():
-        value = fields.get(scontrol_key)
-        if value is not None:
-            lines.append(f"export {env_var}={value!r}")
-
-    # Extract mem-per-cpu from MinMemoryCPU (e.g. "8G")
-    mem_per_cpu = fields.get("MinMemoryCPU")
-    if mem_per_cpu:
-        # Convert to MB as SLURM does (e.g. "8G" -> "8192")
-        match = re.match(r"^(\d+)([KMGT]?)$", mem_per_cpu, re.IGNORECASE)
-        if match:
-            num = int(match.group(1))
-            unit = match.group(2).upper()
-            multipliers = {"": 1, "K": 1, "M": 1, "G": 1024, "T": 1024 * 1024}
-            mb_value = num * multipliers.get(unit, 1)
-            lines.append(f"export VS_SLURM_MEM_PER_CPU={mb_value!r}")
-
-    # CPUs per task from ReqTRES or TresPerTask
-    cpus_per_task = fields.get("CPUs/Task")
-    if cpus_per_task:
-        lines.append(f"export VS_SLURM_CPUS_PER_TASK={cpus_per_task!r}")
-
-    # NTasks
-    ntasks = fields.get("NumTasks")
-    if ntasks:
-        lines.append(f"export VS_SLURM_NTASKS={ntasks!r}")
-
-    script_content = "\n".join(lines) + "\n"
-    script_path = f"{directory}/{SLURM_ENV_SCRIPT}"
-    write_cmd = f"ssh {host} 'cat > {script_path}'"
-    write_result = subprocess.run(
-        write_cmd,
-        shell=True,
-        input=script_content,
+    result = subprocess.run(
+        ["ssh", host, "bash", "-s"],
+        input=build_env_hook_setup_script(directory),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     )
-    return write_result.returncode == 0
+    return result.returncode == 0
 
 
 def setup_pixi_env(node, directory, host="gdk"):
@@ -310,57 +313,38 @@ def setup_pixi_env(node, directory, host="gdk"):
     return write_result.returncode == 0
 
 
-def write_loader_script(directory, host="gdk"):
-    """Write ~/.slurm-code-env.sh with absolute source lines for the project.
+def missing_bashrc_lines(host="gdk", include_pixi=False):
+    """Return the slurm-code lines that are missing from ~/.bashrc on the remote.
 
-    This loader is overwritten on each submit so it always points to the
-    current project's SLURM env script.  Pixi activation is handled
-    separately via a relative-path hook so it only fires when the shell
-    starts in the project directory (as VSCode terminals do).
+    Always checks for the SLURM env hook line; checks for the pixi line only
+    if *include_pixi* is true. Lines are returned in the order they should be
+    appended.
     """
-    slurm_path = f"{directory}/{SLURM_ENV_SCRIPT}"
-    lines = [
-        "# Generated by slurm-code — do not edit, overwritten on each submit",
-        f"[ -f {slurm_path} ] && source {slurm_path}",
-    ]
-    content = "\n".join(lines) + "\n"
-    cmd = f"ssh {host} 'cat > ~/{LOADER_SCRIPT}'"
-    subprocess.run(
-        cmd,
-        shell=True,
-        input=content,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        check=True,
-    )
+    wanted = [(HOOK_SCRIPT, HOOK_BASHRC_LINE)]
+    if include_pixi:
+        wanted.append((PIXI_ENV_SCRIPT, PIXI_BASHRC_LINE))
+    missing = []
+    for marker, line in wanted:
+        result = subprocess.run(
+            f"ssh {host} 'grep -qF {marker} ~/.bashrc'",
+            shell=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        if result.returncode != 0:
+            missing.append(line)
+    return missing
 
 
-def ensure_bashrc_hook(host="gdk"):
-    """Check if ~/.bashrc already sources the slurm-code loader.
+def add_bashrc_lines(lines, host="gdk"):
+    """Append the given slurm-code lines to ~/.bashrc on the remote.
 
-    Returns True if present, False otherwise.
+    The env hook line sources ``~/.slurm-code-hook.sh`` (SLURM variables in
+    every interactive shell on a job node). The pixi line uses a relative
+    path so it only activates when the shell starts in the project directory.
     """
-    result = subprocess.run(
-        f"ssh {host} 'grep -qF {LOADER_SCRIPT} ~/.bashrc'",
-        shell=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    return result.returncode == 0
-
-
-def add_bashrc_hook(host="gdk"):
-    """Append slurm-code hooks to ~/.bashrc on the remote.
-
-    The loader script (absolute path in ~) provides SLURM env vars for
-    every shell.  The pixi script uses a relative path so it only
-    activates when the shell starts in the project directory.
-    """
-    snippet = (
-        "\n# Added by slurm-code for environment activation\n"
-        f"[ -f ~/{LOADER_SCRIPT} ] && source ~/{LOADER_SCRIPT}\n"
-        f"[ -f {PIXI_ENV_SCRIPT} ] && source {PIXI_ENV_SCRIPT}\n"
+    snippet = "\n# Added by slurm-code for environment activation\n" + "".join(
+        f"{line}\n" for line in lines
     )
     cmd = f"ssh {host} 'cat >> ~/.bashrc'"
     subprocess.run(
@@ -374,11 +358,8 @@ def add_bashrc_hook(host="gdk"):
     )
 
 
-def submit_and_wait_for_job(sbatch_cmd, host="gdk", directory=None, pixi_dir=None):
+def submit_and_wait_for_job(sbatch_cmd, host="gdk", pixi_dir=None):
     """Submit a SLURM job and wait for it to start running.
-
-    If *directory* is given, writes SLURM environment variables to a
-    script in the project directory so VSCode terminals can access them.
 
     If *pixi_dir* is given, sets up pixi environment activation on the
     allocated node after SSH connectivity is confirmed.
@@ -425,10 +406,6 @@ def submit_and_wait_for_job(sbatch_cmd, host="gdk", directory=None, pixi_dir=Non
             break
         time.sleep(5)
 
-    if directory:
-        if not setup_slurm_env(jobid, directory, host):
-            print("Warning: Failed to write SLURM environment variables.")
-
     if pixi_dir:
         print(f"Setting up pixi environment from {pixi_dir}...")
         if not setup_pixi_env(node, pixi_dir, host):
@@ -436,9 +413,6 @@ def submit_and_wait_for_job(sbatch_cmd, host="gdk", directory=None, pixi_dir=Non
                 "Warning: Failed to set up pixi environment. "
                 "Check that pixi is installed and the directory contains a pixi project."
             )
-
-    if directory:
-        write_loader_script(directory, host=host)
 
     return node
 

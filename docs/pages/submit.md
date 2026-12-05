@@ -104,7 +104,18 @@ slurm-code submit -A my_account
 
 #### SLURM environment variables
 
-When a `DIRECTORY` is given, slurm-code writes the job's SLURM environment variables (such as `VS_SLURM_JOB_ID`, `VS_SLURM_CPUS_PER_TASK`, `VS_SLURM_MEM_PER_CPU`, etc.) to `<DIRECTORY>/.slurm-code-slurm-env.sh`. These use a `VS_` prefix to avoid colliding with native SLURM variables (which would interfere with `sbatch` and `srun`). The variables are available in VSCode integrated terminals, which would otherwise not have them since they run outside the job's process tree.
+VSCode integrated terminals run outside the job's process tree, so they don't get the job's SLURM environment variables. slurm-code provides them under a `VS_` prefix (`VS_SLURM_JOB_ID`, `VS_SLURM_JOB_NAME`, `VS_SLURM_JOB_PARTITION`, `VS_SLURM_JOB_ACCOUNT`, `VS_SLURM_JOB_NUM_NODES`, `VS_SLURM_CPUS_ON_NODE`, `VS_SLURM_JOB_NODELIST`, `VS_SLURM_TIMELIMIT`, `VS_SLURM_SUBMIT_DIR`, `VS_SLURM_CPUS_PER_TASK`, `VS_SLURM_NTASKS` and `VS_SLURM_MEM_PER_CPU` in MB). The prefix avoids colliding with native SLURM variables, which would interfere with `sbatch` and `srun`.
+
+The variables are looked up live each time an interactive shell starts on a compute node. Nothing job-specific is written to disk, so there is nothing to clean up and nothing goes stale. The lookup runs `squeue` and `scontrol` for the current node, which takes a few milliseconds. On a login node it does nothing.
+
+Which job is used:
+
+- slurm-code jobs are recognised by their `--comment=slurm-code` tag, or by the `sc-` name prefix for jobs submitted with older versions. Other jobs you run on the node are ignored.
+- If several slurm-code jobs run on the node, the job whose working directory (the `DIRECTORY` you submitted) contains the shell's current directory is used. VSCode terminals start in the project folder, so this picks the right job.
+- If the current directory is in none of the jobs' directories and there is exactly one slurm-code job on the node, that job is used.
+- If the choice is ambiguous (for example two jobs on the same directory), no variables are set.
+
+Shells started inside a job step (where `SLURM_JOB_ID` is set) are left alone. Set `SLURM_CODE_NO_ENV=1` to turn the lookup off.
 
 #### Pixi activation
 
@@ -112,16 +123,25 @@ When `--pixi` is used, slurm-code runs `pixi shell-hook` in the project director
 
 #### Bashrc hook
 
-On first use, you will be prompted to add a source line to `~/.bashrc` on the cluster:
+On every `submit` and `reconnect`, slurm-code writes the lookup script to `~/.slurm-code-hook.sh` on the cluster. The script is the same for every job; rewriting it just keeps it up to date. On first use, you will be prompted to add these lines to `~/.bashrc` on the cluster (the pixi line only when a `DIRECTORY` is given):
 
 ```bash
-[ -f ~/.slurm-code-env.sh ] && source ~/.slurm-code-env.sh
+[ -f ~/.slurm-code-hook.sh ] && . ~/.slurm-code-hook.sh
+[ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh
 ```
 
-The bashrc hook does two things:
+1. The first line provides the `VS_SLURM_*` variables in interactive shells on compute nodes, as described above.
+2. The second line sources `.slurm-code-pixi-env.sh` using a **relative** path, so pixi activation only happens when the shell starts in the project directory (as VSCode integrated terminals do). A regular SSH login starts in `~` and is unaffected.
 
-1. Sources `~/.slurm-code-env.sh` (a loader that is overwritten on each submit with absolute paths to the current project's SLURM env script). This provides variables like `VS_SLURM_JOB_ID` and `VS_SLURM_MEM_PER_CPU` in every shell.
-2. Sources `.slurm-code-pixi-env.sh` using a **relative** path, so pixi activation only happens when the shell starts in the project directory (as VSCode integrated terminals do). A regular SSH login starts in `~` and is unaffected.
+##### Upgrading from slurm-code 0.1.32 or earlier
+
+Older versions wrote the variables to `<DIRECTORY>/.slurm-code-slurm-env.sh` and a loader `~/.slurm-code-env.sh`. These files went stale after the job ended. The next `submit` or `reconnect` deletes the loader, the project file it pointed to, and the file in the submitted `DIRECTORY`. The old `~/.slurm-code-env.sh` line in `~/.bashrc` then does nothing and can be removed. To delete leftover files in other projects:
+
+```bash
+find ~ -name .slurm-code-slurm-env.sh -delete
+```
+
+If an older slurm-code is still used against the same cluster account (for example on another computer), it recreates the old files. The new hook line comes later in `~/.bashrc` and overrides those values, but upgrade all installations to stop the files being written.
 
 ### Profiles
 
@@ -138,9 +158,9 @@ See [Submit Profiles](profiles.md) for details on setting up and using profiles.
 3. The job is submitted via SSH
 4. slurm-code polls `squeue` until the job enters RUNNING state
 5. SSH connectivity to the allocated node is verified
-6. SLURM environment variables are written to the project directory
-7. If `--pixi` is set, the pixi environment activation script is generated
-8. Bashrc hooks are configured (prompts on first use)
+6. If `--pixi` is set, the pixi environment activation script is generated
+7. The SLURM environment hook `~/.slurm-code-hook.sh` is installed or refreshed, and files from older versions are removed
+8. Bashrc lines are configured (prompts on first use)
 9. VSCode opens with a remote connection to the node
 
 ## Job naming

@@ -37,7 +37,7 @@ where = ["src"]
 exclude = ["test*"]
 
 [tool.setuptools.package-data]
-slurm_code = ["data/*.txt", "data/*.csv", "data/*.pickle", "data/*.h5"]
+slurm_code = ["data/*.txt", "data/*.csv", "data/*.pickle", "data/*.h5", "data/*.sh"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge", "munch-group"]

@@ -13,16 +13,28 @@ from slurm_code.config import (
 )
 from slurm_code.core import (
     JOB_NAME_PREFIX,
-    add_bashrc_hook,
+    PIXI_BASHRC_LINE,
+    add_bashrc_lines,
     build_sbatch_command,
     cancel_managed_jobs,
     check_remote_directory,
     derive_job_name,
-    ensure_bashrc_hook,
     list_managed_jobs,
+    missing_bashrc_lines,
     open_vscode,
+    setup_env_hook,
     submit_and_wait_for_job,
 )
+
+
+def _install_env_hook(host, directory=None):
+    """Install/refresh the SLURM env hook on the remote, warning on failure."""
+    if not setup_env_hook(directory, host):
+        click.echo(
+            "Warning: Failed to install the SLURM environment hook "
+            "(~/.slurm-code-hook.sh) on the cluster.",
+            err=True,
+        )
 
 
 @click.group()
@@ -179,28 +191,31 @@ def submit(ctx, directory, profile, pixi, **kwargs):
         node = submit_and_wait_for_job(
             sbatch_cmd,
             host,
-            directory=directory,
             pixi_dir=directory if pixi else None,
         )
     except RuntimeError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    # Set up bashrc hook that sources the loader script
-    if directory and not ensure_bashrc_hook(host):
+    _install_env_hook(host, directory)
+
+    # Make sure ~/.bashrc sources the env hook (and, with a DIRECTORY,
+    # the relative-path pixi activation script, as before)
+    missing = missing_bashrc_lines(host, include_pixi=directory is not None)
+    if missing:
+        wants_pixi = PIXI_BASHRC_LINE in missing
         if click.confirm(
             "Add slurm-code hook to ~/.bashrc on the cluster? "
             "(Provides SLURM environment variables"
-            + (" and pixi activation" if pixi else "")
+            + (" and pixi activation" if wants_pixi else "")
             + " in VSCode terminals)"
         ):
-            add_bashrc_hook(host)
+            add_bashrc_lines(missing, host)
             click.echo("Added slurm-code hook to ~/.bashrc.")
         else:
             click.echo(
                 "Skipped. To set up manually, add these lines to ~/.bashrc:\n"
-                "  [ -f ~/.slurm-code-env.sh ] && source ~/.slurm-code-env.sh\n"
-                "  [ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh"
+                + "".join(f"  {line}\n" for line in missing).rstrip("\n")
             )
 
     open_vscode(node, directory)
@@ -320,6 +335,8 @@ def reconnect(ctx, directory):
 
     nodes = expand_node_list(nodelist)
     node = nodes[0]
+
+    _install_env_hook(host, directory)
 
     click.echo(f"Connecting to {node} (job {job['jobid']})...")
     open_vscode(node, directory)
