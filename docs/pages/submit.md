@@ -172,6 +172,8 @@ Details:
 Only terminals are activated. The VSCode Python extension, Jupyter kernels and tasks choose their interpreter themselves: select the environment's Python in VSCode (for pixi it is in `.pixi/envs/<env>/bin/python`). To avoid the Python extension activating another environment in the same terminals, set `"python.terminal.activateEnvironment": false` in VSCode's settings.
 :::
 
+If the project's `.vscode/settings.json` sets `python.defaultInterpreterPath`, `submit` and `reconnect` check it on the cluster and print a warning if that interpreter does not exist (VSCode would otherwise say "An invalid Python interpreter is selected"), or a note if it is outside the environment terminals will activate. slurm-code only reads the file; it never changes it. Bare commands such as `"python"` and paths using `${env:...}` are not checked.
+
 ::: {.callout-warning}
 Activation runs code from the project: pixi activation scripts, conda `activate.d` scripts and `.venv/bin/activate`. Anyone who can write to the project directory can change what runs in your terminals there, so don't make project directories group-writable unless you trust the group.
 :::
@@ -222,13 +224,14 @@ See [Submit Profiles](profiles.md) for details on setting up and using profiles.
 
 1. The remote directory is verified on the host (if specified)
 2. If an environment is chosen (`--pixi`, `--conda`, `--uv` or the profile's `env`), it is checked on the login node (and a pixi environment installed there)
-3. An `sbatch` command is built from CLI flags, profile values, and defaults, and the job is submitted via SSH
-4. slurm-code polls `squeue` until the job enters RUNNING state
-5. SSH connectivity to the allocated node is verified
-6. If an environment is chosen, it is warmed up on the node
-7. The environment hook `~/.slurm-code-hook.sh` is installed or refreshed, and files from older versions are removed
-8. `~/.bashrc` is checked: the hook line is added and the unsafe line from older versions removed (prompts)
-9. VSCode opens with a remote connection to the node
+3. The project's `.vscode/settings.json` interpreter setting is checked (warning only)
+4. An `sbatch` command is built from CLI flags, profile values, and defaults, and the job is submitted via SSH
+5. slurm-code polls `squeue` until the job enters RUNNING state
+6. SSH connectivity to the allocated node is verified
+7. If an environment is chosen, it is warmed up on the node
+8. The environment hook `~/.slurm-code-hook.sh` is installed or refreshed, and files from older versions are removed
+9. `~/.bashrc` is checked: the hook line is added and the unsafe line from older versions removed (prompts)
+10. VSCode opens with a remote connection to the node
 
 ## Job naming
 

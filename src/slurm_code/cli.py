@@ -15,6 +15,7 @@ from slurm_code.activation import (
     EnvError,
     build_comment,
     describe_comment,
+    parse_comment,
     select_env_spec,
 )
 from slurm_code.core import (
@@ -40,6 +41,7 @@ from slurm_code.core import (
     submit_and_wait_for_job,
     write_remote_bashrc,
 )
+from slurm_code.vscode_settings import interpreter_warning
 
 
 def _env_options(f):
@@ -150,6 +152,21 @@ def _prepare_env(resolved, node, jobid, host, offer_cancel=True):
     if seconds is not None:
         click.echo(f"Environment ready ({seconds} s).")
     return True
+
+
+def _warn_vscode_interpreter(host, directory, comment):
+    """Warn if the project's VSCode interpreter setting is missing or mismatched.
+
+    *comment* is the job comment that decides what terminals activate.
+    Advisory only: never fails the command.
+    """
+    if not directory:
+        return
+    message = interpreter_warning(
+        directory, parse_comment(comment), describe_comment(comment), host
+    )
+    if message:
+        click.echo(message, err=True)
 
 
 def _ensure_bashrc(host):
@@ -296,6 +313,7 @@ def submit(
     except EnvError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
+    _warn_vscode_interpreter(host, directory, comment)
 
     params = {"comment": comment}
     if directory is not None:
@@ -505,16 +523,14 @@ def reconnect(ctx, directory, pixi, pixi_env, conda, conda_exe, uv, venv, no_env
             )
 
     setup = _install_env_hook(host, directory)
-    if (
-        not change_env
-        and setup.legacy_pixi_removed
-        and not describe_comment(get_job_comment(jobid, host))
-    ):
+    comment = build_comment(resolved) if change_env else get_job_comment(jobid, host)
+    if not change_env and setup.legacy_pixi_removed and not describe_comment(comment):
         click.echo(
             "Note: this job used pixi activation from an older slurm-code. To activate "
             f"pixi in new terminals, run: slurm-code reconnect {directory} --pixi",
             err=True,
         )
+    _warn_vscode_interpreter(host, directory, comment)
 
     click.echo(f"Connecting to {node} (job {jobid})...")
     open_vscode(node, directory)

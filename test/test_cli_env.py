@@ -26,6 +26,7 @@ class Fake:
         self.login_install_error = None
         self.hook_setup = HookSetup(ok=True)
         self.job_comment = "slurm-code"
+        self.vscode_warning = None
 
     def rec(self, name, *args):
         self.calls.append((name,) + args)
@@ -83,6 +84,12 @@ def fake(monkeypatch, tmp_path) -> Fake:
     monkeypatch.setattr(cli, "open_vscode", lambda n, d: f.rec("vscode", n, d))
     monkeypatch.setattr(cli, "set_job_comment", lambda j, c, h: f.rec("set_comment", j, c))
     monkeypatch.setattr(cli, "get_job_comment", lambda j, h: f.job_comment)
+
+    def interpreter_warning(directory, fields, description, host):
+        f.rec("vscode_check", directory, fields, description)
+        return f.vscode_warning
+
+    monkeypatch.setattr(cli, "interpreter_warning", interpreter_warning)
     monkeypatch.setattr(cli, "list_managed_jobs", lambda h, all_states=False: [
         {"jobid": "4242", "name": "sc-proj-1205-1200", "elapsed": "1:00", "state": "RUNNING"}])
     import slurm_code.core as core
@@ -333,3 +340,51 @@ def test_login_install_only_for_pixi(fake, args):
     # the real install_env_on_login is a no-op for conda/uv; the CLI calls it for pixi only
     assert invoke(["submit", *args, "proj"]).exit_code == 0
     assert "login_install" not in fake.names()
+
+
+# ---------------------------------------------------------------------------
+# VSCode interpreter setting check
+# ---------------------------------------------------------------------------
+
+def test_submit_checks_vscode_interpreter_against_chosen_env(fake):
+    fake.vscode_warning = "Warning: interpreter gone"
+    r = invoke(["submit", "--uv", "proj"])
+    assert r.exit_code == 0, r.output
+    (chk,) = fake.get("vscode_check")
+    assert chk[1] == PROJ
+    assert chk[2] == {"v": "1", "env": "uv", "venv": f"{PROJ}/.venv"}
+    assert chk[3] == f"virtual environment {PROJ}/.venv"
+    assert "Warning: interpreter gone" in r.output
+    # Checked before submitting, so the user sees it early
+    assert fake.names().index("vscode_check") < fake.names().index("submit")
+
+
+def test_submit_without_env_still_checks(fake):
+    r = invoke(["submit", "proj"])
+    assert r.exit_code == 0, r.output
+    (chk,) = fake.get("vscode_check")
+    assert chk[2] == {} and chk[3] is None
+
+
+def test_submit_without_directory_skips_check(fake):
+    r = invoke(["submit"])
+    assert "vscode_check" not in fake.names()
+
+
+def test_reconnect_checks_against_job_comment(fake):
+    fake.job_comment = "slurm-code;v=1;env=uv;venv=/home/u/proj/.venv"
+    fake.vscode_warning = "Note: mismatch"
+    r = invoke(["reconnect", "proj"])
+    assert r.exit_code == 0, r.output
+    (chk,) = fake.get("vscode_check")
+    assert chk[2]["env"] == "uv"
+    assert "Note: mismatch" in r.output
+    assert fake.names()[-1] == "vscode"
+
+
+def test_reconnect_checks_against_new_env(fake):
+    fake.job_comment = "slurm-code;v=1;env=uv;venv=/home/u/proj/.venv"
+    r = invoke(["reconnect", "proj", "--pixi"])
+    assert r.exit_code == 0, r.output
+    (chk,) = fake.get("vscode_check")
+    assert chk[2]["env"] == "pixi" and chk[2]["prefix"] == f"{PROJ}/.pixi/envs/default"

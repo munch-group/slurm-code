@@ -35,7 +35,7 @@ slurm-code reconnect [OPTIONS] DIRECTORY
 
 ### Setting or changing the environment
 
-`reconnect` accepts the same environment options as [`submit`](submit.md#environment-activation): `--pixi`, `--pixi-env`, `--conda`, `--conda-exe`, `--uv`, `--venv` and `--no-env`. With one of them, slurm-code checks and prepares the environment, then records it in the running job (`scontrol update ... Comment=...`), so terminals opened afterwards activate it. Terminals that are already open keep what they have.
+`reconnect` accepts the same environment options as [`submit`](submit.md#environment-activation): `--pixi`, `--pixi-env`, `--conda`, `--conda-exe`, `--uv`, `--venv` and `--no-env`. With one of them, slurm-code checks and prepares the environment, then records it in the running job (`scontrol update ... Comment=...`), so terminals opened afterwards activate it. Terminals that are already open keep what they have. Like `submit`, `reconnect` also warns if the project's `.vscode/settings.json` points VSCode at a Python interpreter that is missing or outside that environment.
 
 ```bash
 # switch the running job to the project's cuda pixi environment
