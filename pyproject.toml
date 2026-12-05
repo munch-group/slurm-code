@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slurm-code"
-version = "1.0.1"
+version = "1.0.2"
 description = "Project description"
 authors = [
     {name = "Your Name", email = "your@email.com"}
