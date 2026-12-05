@@ -1,25 +1,5 @@
 [
   {
-    "objectID": "pages/jobs.html",
-    "href": "pages/jobs.html",
-    "title": "Listing Jobs",
-    "section": "",
-    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
-    "crumbs": [
-      "Listing Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/jobs.html#listing-jobs",
-    "href": "pages/jobs.html#listing-jobs",
-    "title": "Listing Jobs",
-    "section": "Listing jobs",
-    "text": "Listing jobs\nThe jobs command shows your running slurm-code jobs:\nslurm-code jobs\nExample output:\n     JOBID  NAME                            PARTITION     REQMEM    CPUS    TIMELIMIT     ELAPSED       STATE\n----------------------------------------------------------------------------------------------------------\n   1234567  sc-my-project                   normal        8Gn       1       08:00:00      01:23:45      RUNNING\n   1234568  sc-analysis                     normal        16Gn      4       12:00:00      00:45:12      RUNNING\n\nOptions\n\n\n\nOption\nDescription\n\n\n\n\n--all-states\nInclude PENDING jobs (default: RUNNING only)\n\n\n\nTo also see pending jobs:\nslurm-code jobs --all-states",
-    "crumbs": [
-      "Listing Jobs"
-    ]
-  },
-  {
     "objectID": "pages/getting-started.html",
     "href": "pages/getting-started.html",
     "title": "Getting Started",
@@ -77,106 +57,6 @@
     "text": "Commands\n\n\n\nCommand\nDescription\n\n\n\n\nsubmit\nSubmit a SLURM job and open VSCode on the node. Full documentation\n\n\nprofiles\nShow available submit profiles\n\n\njobs\nList running slurm-code jobs\n\n\ncancel\nCancel slurm-code jobs\n\n\nreconnect\nReconnect VSCode to a running job",
     "crumbs": [
       "Getting Started"
-    ]
-  },
-  {
-    "objectID": "pages/reconnect.html",
-    "href": "pages/reconnect.html",
-    "title": "Reconnecting to Jobs",
-    "section": "",
-    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
-    "crumbs": [
-      "Reconnecting to Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/reconnect.html#reconnecting-to-a-job",
-    "href": "pages/reconnect.html#reconnecting-to-a-job",
-    "title": "Reconnecting to Jobs",
-    "section": "Reconnecting to a job",
-    "text": "Reconnecting to a job\nIf VSCode disconnects or you close the window, use reconnect to reopen it on the same node:\nslurm-code reconnect ~/my-project\nThis finds the running job that matches the directory name and opens VSCode on its allocated node. Relative paths are resolved relative to $HOME.\nIf multiple jobs match the directory name, you’ll be prompted to select one:\nMultiple matching jobs found:\n  [1] 1234567  01:23:45  RUNNING\n  [2] 1234568  00:45:12  RUNNING\nSelect job number:\n\nUsage\nslurm-code reconnect [OPTIONS] DIRECTORY\n\n\n\nArgument\nDescription\n\n\n\n\nDIRECTORY\nPath on the remote host (used to match the job name)\n\n\n\n\n\nSetting or changing the environment\nreconnect accepts the same environment options as submit: --pixi, --pixi-env, --conda, --conda-exe, --uv, --venv and --no-env. With one of them, slurm-code checks and prepares the environment, then records it in the running job (scontrol update ... Comment=...), so terminals opened afterwards activate it. Terminals that are already open keep what they have.\n# switch the running job to the project's cuda pixi environment\nslurm-code reconnect ~/my-project --pixi-env cuda\n\n# stop activating an environment\nslurm-code reconnect ~/my-project --no-env\nThis is also how to add environment activation to a job started by an older slurm-code (0.1.32 or earlier), which recorded no environment. reconnect points this out when it finds that job’s old .slurm-code-pixi-env.sh file.",
-    "crumbs": [
-      "Reconnecting to Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html",
-    "href": "pages/profiles.html",
-    "title": "Submit Profiles",
-    "section": "",
-    "text": "Submit profiles let you save frequently used job configurations in a config file and apply them with --profile &lt;name&gt;, similar to SSH config host entries.",
-    "crumbs": [
-      "Submit Profiles"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html#config-file-location",
-    "href": "pages/profiles.html#config-file-location",
-    "title": "Submit Profiles",
-    "section": "Config file location",
-    "text": "Config file location\nThe config file is located at:\n~/.slurm-code/config.ini\nYou can override this by setting the SLURM_CODE_CONFIG environment variable:\nexport SLURM_CODE_CONFIG=~/my-custom-config.ini",
-    "crumbs": [
-      "Submit Profiles"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html#config-file-format",
-    "href": "pages/profiles.html#config-file-format",
-    "title": "Submit Profiles",
-    "section": "Config file format",
-    "text": "Config file format\nThe file uses INI format (parsed by Python’s configparser). The special [DEFAULT] section provides base values inherited by all named profiles.\n[DEFAULT]\naccount = my_account\nmem_per_cpu = 8g\n\n[standard]\nwalltime = 08:00:00\n\n[gpu]\npartition = gpu\ncpus_per_gpu = 4\nmem_per_cpu = 16g\nwalltime = 12:00:00\nIn this example:\n\n[DEFAULT] sets account and mem_per_cpu for all profiles\n[standard] inherits both defaults and adds a walltime\n[gpu] inherits account from DEFAULT, overrides mem_per_cpu, and adds GPU-specific settings",
-    "crumbs": [
-      "Submit Profiles"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html#valid-keys",
-    "href": "pages/profiles.html#valid-keys",
-    "title": "Submit Profiles",
-    "section": "Valid keys",
-    "text": "Valid keys\nProfile keys use the same names as the CLI options (with underscores instead of hyphens):\n\n\n\n\n\n\n\nKey\nCorresponding option\n\n\n\n\naccount\n--account\n\n\ncpus_per_task\n--cpus-per-task\n\n\nconda_exe\n--conda-exe\n\n\ncpus_per_gpu\n--cpus-per-gpu\n\n\nenv\n--pixi, --pixi-env, --conda, --uv, --venv (see below)\n\n\nerror\n--error\n\n\nexclude\n--exclude\n\n\njob_name\n--job-name\n\n\nmem\n--mem\n\n\nmem_per_cpu\n--mem-per-cpu\n\n\nmincpus\n--mincpus\n\n\nno_requeue\n--no-requeue\n\n\nnodes\n--nodes\n\n\nnodelist\n--nodelist\n\n\nntasks\n--ntasks\n\n\nntasks_per_node\n--ntasks-per-node\n\n\noom_kill_step\n--oom-kill-step\n\n\npartition\n--partition\n\n\nrequeue\n--requeue\n\n\nthread_spec\n--thread-spec\n\n\nuse_min_nodes\n--use-min-nodes\n\n\nwalltime\n--walltime\n\n\n\nBoolean keys (no_requeue, requeue, use_min_nodes) accept true/false, yes/no, or 1/0.\n\nEnvironment\nenv selects the environment activated in terminals:\n\n\n\nValue\nSame as\n\n\n\n\nenv = pixi\n--pixi\n\n\nenv = pixi:cuda\n--pixi-env cuda\n\n\nenv = conda:myenv\n--conda myenv (a name or a prefix path)\n\n\nenv = uv\n--uv\n\n\nenv = uv:envs/gpu\n--venv envs/gpu\n\n\nenv = none\n--no-env\n\n\n\n[gpu]\npartition = gpu\nenv = pixi:cuda\n\n[analysis]\nenv = conda:analysis\nconda_exe = /faststorage/project/me/miniforge3/bin/conda\nAn environment option on the command line replaces the profile’s env, and --no-env removes it. The older key pixi = true still works and means env = pixi; a profile (including [DEFAULT]) must not set both pixi and env.",
-    "crumbs": [
-      "Submit Profiles"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html#precedence",
-    "href": "pages/profiles.html#precedence",
-    "title": "Submit Profiles",
-    "section": "Precedence",
-    "text": "Precedence\nWhen a profile is active, values are resolved in this order (highest priority first):\n\nCLI flags – explicitly typed on the command line\nProfile values – from the named section (including inherited [DEFAULT] values)\nClick defaults – the hardcoded defaults (--cpus-per-task 1, --mem-per-cpu 8g, etc.)\n\nThis means you can always override any profile setting from the command line:\n# Uses gpu profile but overrides the walltime\nslurm-code submit -P gpu -t 24:00:00 ~/my-project",
-    "crumbs": [
-      "Submit Profiles"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html#using-profiles",
-    "href": "pages/profiles.html#using-profiles",
-    "title": "Submit Profiles",
-    "section": "Using profiles",
-    "text": "Using profiles\nApply a profile with -P / --profile:\nslurm-code submit -P standard ~/my-project\nslurm-code submit -P gpu ~/my-project\nWithout --profile, only [DEFAULT] values are applied (if the config file exists).",
-    "crumbs": [
-      "Submit Profiles"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html#viewing-profiles",
-    "href": "pages/profiles.html#viewing-profiles",
-    "title": "Submit Profiles",
-    "section": "Viewing profiles",
-    "text": "Viewing profiles\nThe profiles command shows the config file path and all defined profiles with their effective settings:\nslurm-code profiles\nExample output:\nConfig file: /home/user/.slurm-code/config.ini\n\n[DEFAULT]\n  account = my_account\n  mem_per_cpu = 8g\n\n[standard]\n  walltime = 08:00:00\n  account = my_account\n  mem_per_cpu = 8g\n\n[gpu]\n  partition = gpu\n  cpus_per_gpu = 4\n  mem_per_cpu = 16g\n  walltime = 12:00:00\n  account = my_account\nNamed sections show all effective values, including those inherited from [DEFAULT].",
-    "crumbs": [
-      "Submit Profiles"
-    ]
-  },
-  {
-    "objectID": "pages/profiles.html#error-handling",
-    "href": "pages/profiles.html#error-handling",
-    "title": "Submit Profiles",
-    "section": "Error handling",
-    "text": "Error handling\nRequesting a profile that doesn’t exist shows an error with the available profiles:\nError: Unknown profile 'fast'. Available: standard, gpu\nUsing an invalid key in the config file also produces a clear error:\nError: Invalid key(s) in profile: invalid_key",
-    "crumbs": [
-      "Submit Profiles"
     ]
   },
   {
@@ -268,6 +148,46 @@
     ]
   },
   {
+    "objectID": "pages/jobs.html",
+    "href": "pages/jobs.html",
+    "title": "Listing Jobs",
+    "section": "",
+    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
+    "crumbs": [
+      "Listing Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/jobs.html#listing-jobs",
+    "href": "pages/jobs.html#listing-jobs",
+    "title": "Listing Jobs",
+    "section": "Listing jobs",
+    "text": "Listing jobs\nThe jobs command shows your running slurm-code jobs:\nslurm-code jobs\nExample output:\n     JOBID  NAME                            PARTITION     REQMEM    CPUS    TIMELIMIT     ELAPSED       STATE\n----------------------------------------------------------------------------------------------------------\n   1234567  sc-my-project                   normal        8Gn       1       08:00:00      01:23:45      RUNNING\n   1234568  sc-analysis                     normal        16Gn      4       12:00:00      00:45:12      RUNNING\n\nOptions\n\n\n\nOption\nDescription\n\n\n\n\n--all-states\nInclude PENDING jobs (default: RUNNING only)\n\n\n\nTo also see pending jobs:\nslurm-code jobs --all-states",
+    "crumbs": [
+      "Listing Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/reconnect.html",
+    "href": "pages/reconnect.html",
+    "title": "Reconnecting to Jobs",
+    "section": "",
+    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
+    "crumbs": [
+      "Reconnecting to Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/reconnect.html#reconnecting-to-a-job",
+    "href": "pages/reconnect.html#reconnecting-to-a-job",
+    "title": "Reconnecting to Jobs",
+    "section": "Reconnecting to a job",
+    "text": "Reconnecting to a job\nIf VSCode disconnects or you close the window, use reconnect to reopen it on the same node:\nslurm-code reconnect ~/my-project\nThis finds the running job that matches the directory name and opens VSCode on its allocated node. Relative paths are resolved relative to $HOME.\nIf multiple jobs match the directory name, you’ll be prompted to select one:\nMultiple matching jobs found:\n  [1] 1234567  01:23:45  RUNNING\n  [2] 1234568  00:45:12  RUNNING\nSelect job number:\n\nUsage\nslurm-code reconnect [OPTIONS] DIRECTORY\n\n\n\nArgument\nDescription\n\n\n\n\nDIRECTORY\nPath on the remote host (used to match the job name)\n\n\n\n\n\nSetting or changing the environment\nreconnect accepts the same environment options as submit: --pixi, --pixi-env, --conda, --conda-exe, --uv, --venv and --no-env. With one of them, slurm-code checks and prepares the environment, then records it in the running job (scontrol update ... Comment=...), so terminals opened afterwards activate it. Terminals that are already open keep what they have.\n# switch the running job to the project's cuda pixi environment\nslurm-code reconnect ~/my-project --pixi-env cuda\n\n# stop activating an environment\nslurm-code reconnect ~/my-project --no-env\nThis is also how to add environment activation to a job started by an older slurm-code (0.1.32 or earlier), which recorded no environment. reconnect points this out when it finds that job’s old .slurm-code-pixi-env.sh file.",
+    "crumbs": [
+      "Reconnecting to Jobs"
+    ]
+  },
+  {
     "objectID": "pages/cancel.html",
     "href": "pages/cancel.html",
     "title": "Cancel Jobs",
@@ -285,6 +205,86 @@
     "text": "Cancelling jobs\nThe cancel command cancels slurm-code managed jobs.\n\nCancel by job ID\nslurm-code cancel 1234567\n\n\nCancel by name\nYou can use the directory basename (without the sc- prefix):\nslurm-code cancel my-project\nOr the full job name:\nslurm-code cancel sc-my-project\n\n\nCancel all jobs\nslurm-code cancel --all\n\n\nOptions\n\n\n\nArgument/Option\nDescription\n\n\n\n\nJOB_ID_OR_NAME\nA job ID (numeric) or job name to cancel\n\n\n--all\nCancel all slurm-code managed jobs",
     "crumbs": [
       "Cancel Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html",
+    "href": "pages/profiles.html",
+    "title": "Submit Profiles",
+    "section": "",
+    "text": "Submit profiles let you save frequently used job configurations in a config file and apply them with --profile &lt;name&gt;, similar to SSH config host entries.",
+    "crumbs": [
+      "Submit Profiles"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html#config-file-location",
+    "href": "pages/profiles.html#config-file-location",
+    "title": "Submit Profiles",
+    "section": "Config file location",
+    "text": "Config file location\nThe config file is located at:\n~/.slurm-code/config.ini\nYou can override this by setting the SLURM_CODE_CONFIG environment variable:\nexport SLURM_CODE_CONFIG=~/my-custom-config.ini",
+    "crumbs": [
+      "Submit Profiles"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html#config-file-format",
+    "href": "pages/profiles.html#config-file-format",
+    "title": "Submit Profiles",
+    "section": "Config file format",
+    "text": "Config file format\nThe file uses INI format (parsed by Python’s configparser). The special [DEFAULT] section provides base values inherited by all named profiles.\n[DEFAULT]\naccount = my_account\nmem_per_cpu = 8g\n\n[standard]\nwalltime = 08:00:00\n\n[gpu]\npartition = gpu\ncpus_per_gpu = 4\nmem_per_cpu = 16g\nwalltime = 12:00:00\nIn this example:\n\n[DEFAULT] sets account and mem_per_cpu for all profiles\n[standard] inherits both defaults and adds a walltime\n[gpu] inherits account from DEFAULT, overrides mem_per_cpu, and adds GPU-specific settings",
+    "crumbs": [
+      "Submit Profiles"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html#valid-keys",
+    "href": "pages/profiles.html#valid-keys",
+    "title": "Submit Profiles",
+    "section": "Valid keys",
+    "text": "Valid keys\nProfile keys use the same names as the CLI options (with underscores instead of hyphens):\n\n\n\n\n\n\n\nKey\nCorresponding option\n\n\n\n\naccount\n--account\n\n\ncpus_per_task\n--cpus-per-task\n\n\nconda_exe\n--conda-exe\n\n\ncpus_per_gpu\n--cpus-per-gpu\n\n\nenv\n--pixi, --pixi-env, --conda, --uv, --venv (see below)\n\n\nerror\n--error\n\n\nexclude\n--exclude\n\n\njob_name\n--job-name\n\n\nmem\n--mem\n\n\nmem_per_cpu\n--mem-per-cpu\n\n\nmincpus\n--mincpus\n\n\nno_requeue\n--no-requeue\n\n\nnodes\n--nodes\n\n\nnodelist\n--nodelist\n\n\nntasks\n--ntasks\n\n\nntasks_per_node\n--ntasks-per-node\n\n\noom_kill_step\n--oom-kill-step\n\n\npartition\n--partition\n\n\nrequeue\n--requeue\n\n\nthread_spec\n--thread-spec\n\n\nuse_min_nodes\n--use-min-nodes\n\n\nwalltime\n--walltime\n\n\n\nBoolean keys (no_requeue, requeue, use_min_nodes) accept true/false, yes/no, or 1/0.\n\nEnvironment\nenv selects the environment activated in terminals:\n\n\n\nValue\nSame as\n\n\n\n\nenv = pixi\n--pixi\n\n\nenv = pixi:cuda\n--pixi-env cuda\n\n\nenv = conda:myenv\n--conda myenv (a name or a prefix path)\n\n\nenv = uv\n--uv\n\n\nenv = uv:envs/gpu\n--venv envs/gpu\n\n\nenv = none\n--no-env\n\n\n\n[gpu]\npartition = gpu\nenv = pixi:cuda\n\n[analysis]\nenv = conda:analysis\nconda_exe = /faststorage/project/me/miniforge3/bin/conda\nAn environment option on the command line replaces the profile’s env, and --no-env removes it. The older key pixi = true still works and means env = pixi; a profile (including [DEFAULT]) must not set both pixi and env.",
+    "crumbs": [
+      "Submit Profiles"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html#precedence",
+    "href": "pages/profiles.html#precedence",
+    "title": "Submit Profiles",
+    "section": "Precedence",
+    "text": "Precedence\nWhen a profile is active, values are resolved in this order (highest priority first):\n\nCLI flags – explicitly typed on the command line\nProfile values – from the named section (including inherited [DEFAULT] values)\nClick defaults – the hardcoded defaults (--cpus-per-task 1, --mem-per-cpu 8g, etc.)\n\nThis means you can always override any profile setting from the command line:\n# Uses gpu profile but overrides the walltime\nslurm-code submit -P gpu -t 24:00:00 ~/my-project",
+    "crumbs": [
+      "Submit Profiles"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html#using-profiles",
+    "href": "pages/profiles.html#using-profiles",
+    "title": "Submit Profiles",
+    "section": "Using profiles",
+    "text": "Using profiles\nApply a profile with -P / --profile:\nslurm-code submit -P standard ~/my-project\nslurm-code submit -P gpu ~/my-project\nWithout --profile, only [DEFAULT] values are applied (if the config file exists).",
+    "crumbs": [
+      "Submit Profiles"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html#viewing-profiles",
+    "href": "pages/profiles.html#viewing-profiles",
+    "title": "Submit Profiles",
+    "section": "Viewing profiles",
+    "text": "Viewing profiles\nThe profiles command shows the config file path and all defined profiles with their effective settings:\nslurm-code profiles\nExample output:\nConfig file: /home/user/.slurm-code/config.ini\n\n[DEFAULT]\n  account = my_account\n  mem_per_cpu = 8g\n\n[standard]\n  walltime = 08:00:00\n  account = my_account\n  mem_per_cpu = 8g\n\n[gpu]\n  partition = gpu\n  cpus_per_gpu = 4\n  mem_per_cpu = 16g\n  walltime = 12:00:00\n  account = my_account\nNamed sections show all effective values, including those inherited from [DEFAULT].",
+    "crumbs": [
+      "Submit Profiles"
+    ]
+  },
+  {
+    "objectID": "pages/profiles.html#error-handling",
+    "href": "pages/profiles.html#error-handling",
+    "title": "Submit Profiles",
+    "section": "Error handling",
+    "text": "Error handling\nRequesting a profile that doesn’t exist shows an error with the available profiles:\nError: Unknown profile 'fast'. Available: standard, gpu\nUsing an invalid key in the config file also produces a clear error:\nError: Invalid key(s) in profile: invalid_key",
+    "crumbs": [
+      "Submit Profiles"
     ]
   }
 ]
