@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.37">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -12,10 +12,13 @@
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -72,14 +75,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../pages/getting-started.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-4897d45d2f75ed4f519693be625836c5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -112,19 +116,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link rel="stylesheet" href="../styles.css">
 </head>
 
-<body class="nav-sidebar floating nav-fixed quarto-light">
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../index.html">
     <span class="navbar-title">slurm-code</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -138,15 +141,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
-  <nav class="quarto-secondary-nav">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../pages/submit.html">Submitting Jobs</a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../pages/submit.html">Submitting Jobs</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
   </nav>
@@ -154,7 +158,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
     <div class="sidebar-menu-container"> 
     <ul class="list-unstyled mt-1">
         <li class="sidebar-item">
@@ -199,7 +203,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
@@ -222,7 +226,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -259,8 +263,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">-P</span> gpu ~/my-project</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Override a profile’s walltime from the command line:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">-P</span> gpu <span class="at">-t</span> 24:00:00 ~/my-project</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Activate the project’s pixi environment (or its <code>cuda</code> environment) in terminals:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">--pixi</span> ~/my-project</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">--pixi-env</span> cuda ~/my-project</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Activate a conda environment, or the project’s <code>.venv</code> (uv):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">--conda</span> myenv ~/my-project</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">--uv</span> ~/my-project</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Submit without opening a specific directory:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">-A</span> my_account</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">slurm-code</span> submit <span class="at">-A</span> my_account</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="options" class="level2">
 <h2 class="anchored" data-anchor-id="options">Options</h2>
@@ -456,27 +466,117 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td><code>--pixi</code></td>
-<td>Activate the <a href="https://pixi.sh">pixi</a> environment from DIRECTORY on the allocated node</td>
+<td>Activate the <a href="https://pixi.sh">pixi</a> environment of the workspace containing DIRECTORY</td>
+</tr>
+<tr class="even">
+<td><code>--pixi-env NAME</code></td>
+<td>pixi environment to activate (implies <code>--pixi</code>; default: <code>default</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>--conda NAME_OR_PREFIX</code></td>
+<td>Activate a conda environment, by name (as for <code>conda activate</code>) or prefix path</td>
+</tr>
+<tr class="even">
+<td><code>--conda-exe PATH</code></td>
+<td>conda executable on the cluster (default: auto-detect)</td>
+</tr>
+<tr class="odd">
+<td><code>--uv</code></td>
+<td>Activate the virtual environment <code>DIRECTORY/.venv</code> (created by uv or <code>python -m venv</code>)</td>
+</tr>
+<tr class="even">
+<td><code>--venv PATH</code></td>
+<td>Virtual environment to activate, relative to DIRECTORY (implies <code>--uv</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>--no-env</code></td>
+<td>Activate no environment, even if the profile sets one</td>
 </tr>
 </tbody>
 </table>
+<p>At most one environment can be chosen, and it requires a <code>DIRECTORY</code>.</p>
 <section id="slurm-environment-variables" class="level4">
 <h4 class="anchored" data-anchor-id="slurm-environment-variables">SLURM environment variables</h4>
-<p>When a <code>DIRECTORY</code> is given, slurm-code writes the job’s SLURM environment variables (such as <code>VS_SLURM_JOB_ID</code>, <code>VS_SLURM_CPUS_PER_TASK</code>, <code>VS_SLURM_MEM_PER_CPU</code>, etc.) to <code>&lt;DIRECTORY&gt;/.slurm-code-slurm-env.sh</code>. These use a <code>VS_</code> prefix to avoid colliding with native SLURM variables (which would interfere with <code>sbatch</code> and <code>srun</code>). The variables are available in VSCode integrated terminals, which would otherwise not have them since they run outside the job’s process tree.</p>
+<p>VSCode integrated terminals run outside the job’s process tree, so they don’t get the job’s SLURM environment variables. slurm-code provides them under a <code>VS_</code> prefix (<code>VS_SLURM_JOB_ID</code>, <code>VS_SLURM_JOB_NAME</code>, <code>VS_SLURM_JOB_PARTITION</code>, <code>VS_SLURM_JOB_ACCOUNT</code>, <code>VS_SLURM_JOB_NUM_NODES</code>, <code>VS_SLURM_CPUS_ON_NODE</code>, <code>VS_SLURM_JOB_NODELIST</code>, <code>VS_SLURM_TIMELIMIT</code>, <code>VS_SLURM_SUBMIT_DIR</code>, <code>VS_SLURM_CPUS_PER_TASK</code>, <code>VS_SLURM_NTASKS</code> and <code>VS_SLURM_MEM_PER_CPU</code> in MB). The prefix avoids colliding with native SLURM variables, which would interfere with <code>sbatch</code> and <code>srun</code>.</p>
+<p>The variables are looked up live each time an interactive shell starts on a compute node. Nothing job-specific is written to disk, so there is nothing to clean up and nothing goes stale. The lookup runs <code>squeue</code> and <code>scontrol</code> for the current node, which takes a few milliseconds. On a login node it does nothing.</p>
+<p>Which job is used:</p>
+<ul>
+<li>slurm-code jobs are recognised by their <code>--comment=slurm-code</code> tag, or by the <code>sc-</code> name prefix for jobs submitted with older versions. Other jobs you run on the node are ignored.</li>
+<li>If several slurm-code jobs run on the node, the job whose working directory (the <code>DIRECTORY</code> you submitted) contains the shell’s current directory is used. VSCode terminals start in the project folder, so this picks the right job.</li>
+<li>If the current directory is in none of the jobs’ directories and there is exactly one slurm-code job on the node, that job is used.</li>
+<li>If the choice is ambiguous (for example two jobs on the same directory), no variables are set.</li>
+</ul>
+<p>Shells started inside a job step (where <code>SLURM_JOB_ID</code> is set) are left alone. Set <code>SLURM_CODE_NO_ENV=1</code> to turn the lookup off.</p>
 </section>
-<section id="pixi-activation" class="level4">
-<h4 class="anchored" data-anchor-id="pixi-activation">Pixi activation</h4>
-<p>When <code>--pixi</code> is used, slurm-code runs <code>pixi shell-hook</code> in the project directory and writes the activation commands to <code>&lt;DIRECTORY&gt;/.slurm-code-pixi-env.sh</code>. You can also set <code>pixi = true</code> in a <a href="../pages/profiles.html">submit profile</a> to always activate pixi for that profile.</p>
+<section id="environment-activation" class="level4">
+<h4 class="anchored" data-anchor-id="environment-activation">Environment activation</h4>
+<p>With <code>--pixi</code>, <code>--conda</code> or <code>--uv</code> (or <code>env</code> in a <a href="../pages/profiles.html">submit profile</a>), terminals you open in the job’s <code>DIRECTORY</code>, or below it, start with that environment active. Nothing is written to the project or your home directory: the choice is stored in the job’s SLURM comment (for example <code>slurm-code;v=1;env=conda;prefix=...</code>) and disappears with the job.</p>
+<p>Before submitting, slurm-code checks the environment on the login node and stops with an explanation if something is wrong, for example a missing environment, a missing <code>.venv</code>, or conda that cannot be found:</p>
+<ul>
+<li><strong>pixi</strong>: the workspace is found as pixi finds it (DIRECTORY or a parent with <code>pixi.toml</code> or <code>pyproject.toml</code>), and the environment must be defined in it. slurm-code never changes <code>pixi.lock</code>: if the lock file is missing or out of date with the manifest, run <code>pixi install</code> in the workspace first.</li>
+<li><strong>conda</strong>: conda is found from your own conda setup (<code>conda init</code>), <code>PATH</code>, or the usual install locations (<code>~/miniforge3</code>, <code>~/mambaforge</code>, <code>~/miniconda3</code>, …). Use <code>--conda-exe</code> or <code>conda_exe</code> in a profile if it is elsewhere. Names are resolved exactly as <code>conda activate</code> resolves them, so <code>--conda base</code> works too.</li>
+<li><strong>uv</strong>: the virtual environment must exist (create it with <code>uv sync</code> or <code>uv venv</code> on the cluster).</li>
+</ul>
+<p>A pixi environment is then installed with <code>pixi install --frozen</code> on the login node, before the job is submitted: compute nodes may have no internet access, and the environment lives on the shared filesystem. If that fails (for example a GPU environment whose system requirements only a GPU node meets), it is retried on the compute node once the job runs, using the shared package cache.</p>
+<p>Once the job runs, slurm-code prepares the environment on the allocated node: it runs the activation once (and <code>pixi install --frozen</code> again, a no-op if already installed), so files are cached on the node and the first terminal opens quickly. If this fails, you are asked whether to cancel the job.</p>
+<p>When a terminal opens, the <a href="#bashrc-hook">bashrc hook</a> activates the environment at the first prompt, after the rest of your <code>~/.bashrc</code> has run. Later lines in <code>~/.bashrc</code>, such as a <code>conda init</code> block that activates <code>base</code>, therefore cannot undo it. The activation is the tool’s own, so the result is the same as typing it:</p>
+<ul>
+<li>pixi: <code>pixi shell-hook --as-is</code> (never installs anything at terminal start)</li>
+<li>conda: <code>conda activate</code> (<code>conda deactivate</code> works as usual)</li>
+<li>uv: <code>source .venv/bin/activate</code> (<code>deactivate</code> works as usual)</li>
+</ul>
+<p>Details:</p>
+<ul>
+<li>Activation only happens in terminals started inside the job’s <code>DIRECTORY</code>. Other shells on the node, such as a plain <code>ssh</code> login that starts in <code>~</code>, still get the <code>VS_SLURM_*</code> variables but no environment.</li>
+<li>If the same environment is already active (for example in a nested shell), it is not activated again. A <em>different</em> active environment, such as conda’s <code>base</code>, does not prevent activation; the job’s environment is activated on top, as typing the command would do.</li>
+<li>Activation is limited to 10 s (pixi) or 30 s (conda) and can be interrupted with Ctrl-C. If it takes longer than 2 s, or fails, a one-line message says so.</li>
+<li>Commands run as <code>bash -ic '...'</code> show no prompt and are not activated.</li>
+<li>Set <code>SLURM_CODE_NO_ACTIVATE=1</code> to turn off activation, keeping the <code>VS_SLURM_*</code> variables.</li>
+<li>Use <code>slurm-code reconnect DIRECTORY --pixi</code> (or <code>--conda</code>, <code>--uv</code>, <code>--no-env</code>) to set or change the environment of a running job. This applies to terminals opened afterwards.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Only terminals are activated. The VSCode Python extension, Jupyter kernels and tasks choose their interpreter themselves: select the environment’s Python in VSCode (for pixi it is in <code>.pixi/envs/&lt;env&gt;/bin/python</code>). To avoid the Python extension activating another environment in the same terminals, set <code>"python.terminal.activateEnvironment": false</code> in VSCode’s settings.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Activation runs code from the project: pixi activation scripts, conda <code>activate.d</code> scripts and <code>.venv/bin/activate</code>. Anyone who can write to the project directory can change what runs in your terminals there, so don’t make project directories group-writable unless you trust the group.</p>
+</div>
+</div>
+<p>Job comments, including environment paths, are visible to other users via <code>squeue</code>, like the job’s working directory.</p>
 </section>
 <section id="bashrc-hook" class="level4">
 <h4 class="anchored" data-anchor-id="bashrc-hook">Bashrc hook</h4>
-<p>On first use, you will be prompted to add a source line to <code>~/.bashrc</code> on the cluster:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">[</span> <span class="ot">-f</span> ~/.slurm-code-env.sh <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="bu">source</span> ~/.slurm-code-env.sh</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The bashrc hook does two things:</p>
-<ol type="1">
-<li>Sources <code>~/.slurm-code-env.sh</code> (a loader that is overwritten on each submit with absolute paths to the current project’s SLURM env script). This provides variables like <code>VS_SLURM_JOB_ID</code> and <code>VS_SLURM_MEM_PER_CPU</code> in every shell.</li>
-<li>Sources <code>.slurm-code-pixi-env.sh</code> using a <strong>relative</strong> path, so pixi activation only happens when the shell starts in the project directory (as VSCode integrated terminals do). A regular SSH login starts in <code>~</code> and is unaffected.</li>
-</ol>
+<p>On every <code>submit</code> and <code>reconnect</code>, slurm-code writes the hook script to <code>~/.slurm-code-hook.sh</code> on the cluster. The script is the same for every job; rewriting it just keeps it up to date, and a newer version installed by a newer slurm-code is never replaced by an older one. On first use, you will be prompted to add this line to <code>~/.bashrc</code> on the cluster:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="bu">[</span> <span class="ot">-f</span> ~/.slurm-code-hook.sh <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="bu">.</span> ~/.slurm-code-hook.sh</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>In interactive shells on a compute node it provides the <code>VS_SLURM_*</code> variables and schedules <a href="#environment-activation">environment activation</a> for the first prompt.</p>
+<section id="upgrading-from-slurm-code-0.1.32-or-earlier" class="level5">
+<h5 class="anchored" data-anchor-id="upgrading-from-slurm-code-0.1.32-or-earlier">Upgrading from slurm-code 0.1.32 or earlier</h5>
+<p>Older versions wrote the variables to <code>&lt;DIRECTORY&gt;/.slurm-code-slurm-env.sh</code> and a loader <code>~/.slurm-code-env.sh</code>. These files went stale after the job ended. The next <code>submit</code> or <code>reconnect</code> deletes the loader, the project file it pointed to, and the file in the submitted <code>DIRECTORY</code>. The old <code>~/.slurm-code-env.sh</code> line in <code>~/.bashrc</code> then does nothing and can be removed. To delete leftover files in other projects:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> ~ <span class="at">-name</span> .slurm-code-slurm-env.sh <span class="at">-delete</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Older versions also implemented <code>--pixi</code> with a file <code>&lt;DIRECTORY&gt;/.slurm-code-pixi-env.sh</code> and this line in <code>~/.bashrc</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="bu">[</span> <span class="ot">-f</span> .slurm-code-pixi-env.sh <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="bu">source</span> .slurm-code-pixi-env.sh</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>That line runs <code>.slurm-code-pixi-env.sh</code> from whatever directory a shell starts in, so anyone able to create that file in a directory you <code>cd</code> into could run code in your shell. <code>submit</code> offers to remove the line (default yes; a backup is saved as <code>~/.bashrc.slurm-code.bak</code>) and deletes the file in the submitted <code>DIRECTORY</code>. Jobs started by an older version have no environment recorded; <code>reconnect</code> tells you so and you can add one with <code>slurm-code reconnect DIRECTORY --pixi</code>. To delete leftover files elsewhere (including project directories reached through symlinks):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> <span class="at">-L</span> ~ <span class="at">-name</span> .slurm-code-pixi-env.sh <span class="at">-delete</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>If an older slurm-code is still used against the same cluster account (for example on another computer), it recreates the old files and lines and replaces the hook with its own version. Upgrade all installations.</p>
+</section>
 </section>
 </section>
 <section id="profiles" class="level3">
@@ -506,13 +606,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="what-happens-when-you-submit">What happens when you submit</h2>
 <ol type="1">
 <li>The remote directory is verified on the host (if specified)</li>
-<li>An <code>sbatch</code> command is built from CLI flags, profile values, and defaults</li>
-<li>The job is submitted via SSH</li>
+<li>If an environment is chosen (<code>--pixi</code>, <code>--conda</code>, <code>--uv</code> or the profile’s <code>env</code>), it is checked on the login node (and a pixi environment installed there)</li>
+<li>An <code>sbatch</code> command is built from CLI flags, profile values, and defaults, and the job is submitted via SSH</li>
 <li>slurm-code polls <code>squeue</code> until the job enters RUNNING state</li>
 <li>SSH connectivity to the allocated node is verified</li>
-<li>SLURM environment variables are written to the project directory</li>
-<li>If <code>--pixi</code> is set, the pixi environment activation script is generated</li>
-<li>Bashrc hooks are configured (prompts on first use)</li>
+<li>If an environment is chosen, it is warmed up on the node</li>
+<li>The environment hook <code>~/.slurm-code-hook.sh</code> is installed or refreshed, and files from older versions are removed</li>
+<li><code>~/.bashrc</code> is checked: the hook line is added and the unsafe line from older versions removed (prompts)</li>
 <li>VSCode opens with a remote connection to the node</li>
 </ol>
 </section>
@@ -603,7 +703,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -612,8 +713,69 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -627,6 +789,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -789,44 +952,54 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -925,7 +1098,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     }
   });
   </script>
-<nav class="page-navigation">
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
   <div class="nav-page nav-page-previous">
       <a href="../pages/getting-started.html" class="pagination-link" aria-label="Getting Started">
         <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Getting Started</span>

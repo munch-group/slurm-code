@@ -1,153 +1,5 @@
 [
   {
-    "objectID": "pages/managing-jobs.html",
-    "href": "pages/managing-jobs.html",
-    "title": "Managing Jobs",
-    "section": "",
-    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix."
-  },
-  {
-    "objectID": "pages/managing-jobs.html#listing-jobs",
-    "href": "pages/managing-jobs.html#listing-jobs",
-    "title": "Managing Jobs",
-    "section": "Listing jobs",
-    "text": "Listing jobs\nThe jobs command shows your running slurm-code jobs:\nslurm-code jobs\nExample output:\n     JOBID  NAME                            PARTITION     REQMEM    CPUS    TIMELIMIT     ELAPSED       STATE\n----------------------------------------------------------------------------------------------------------\n   1234567  sc-my-project                   normal        8Gn       1       08:00:00      01:23:45      RUNNING\n   1234568  sc-analysis                     normal        16Gn      4       12:00:00      00:45:12      RUNNING\n\nOptions\n\n\n\nOption\nDescription\n\n\n\n\n--all-states\nInclude PENDING jobs (default: RUNNING only)\n\n\n\nTo also see pending jobs:\nslurm-code jobs --all-states"
-  },
-  {
-    "objectID": "pages/managing-jobs.html#cancelling-jobs",
-    "href": "pages/managing-jobs.html#cancelling-jobs",
-    "title": "Managing Jobs",
-    "section": "Cancelling jobs",
-    "text": "Cancelling jobs\nThe cancel command cancels slurm-code managed jobs.\n\nCancel by job ID\nslurm-code cancel 1234567\n\n\nCancel by name\nYou can use the directory basename (without the sc- prefix):\nslurm-code cancel my-project\nOr the full job name:\nslurm-code cancel sc-my-project\n\n\nCancel all jobs\nslurm-code cancel --all\n\n\nOptions\n\n\n\nArgument/Option\nDescription\n\n\n\n\nJOB_ID_OR_NAME\nA job ID (numeric) or job name to cancel\n\n\n--all\nCancel all slurm-code managed jobs"
-  },
-  {
-    "objectID": "pages/managing-jobs.html#reconnecting-to-a-job",
-    "href": "pages/managing-jobs.html#reconnecting-to-a-job",
-    "title": "Managing Jobs",
-    "section": "Reconnecting to a job",
-    "text": "Reconnecting to a job\nIf VSCode disconnects or you close the window, use reconnect to reopen it on the same node:\nslurm-code reconnect ~/my-project\nThis finds the running job that matches the directory name and opens VSCode on its allocated node. Relative paths are resolved relative to $HOME.\nIf multiple jobs match the directory name, you’ll be prompted to select one:\nMultiple matching jobs found:\n  [1] 1234567  01:23:45  RUNNING\n  [2] 1234568  00:45:12  RUNNING\nSelect job number:\n\nUsage\nslurm-code reconnect DIRECTORY\n\n\n\nArgument\nDescription\n\n\n\n\nDIRECTORY\nPath on the remote host (used to match the job name)"
-  },
-  {
-    "objectID": "pages/submit.html",
-    "href": "pages/submit.html",
-    "title": "Submitting Jobs",
-    "section": "",
-    "text": "The submit command creates a SLURM job, waits for a node to be allocated and ready, then opens VSCode connected to that node.",
-    "crumbs": [
-      "Submitting Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/submit.html#usage",
-    "href": "pages/submit.html#usage",
-    "title": "Submitting Jobs",
-    "section": "Usage",
-    "text": "Usage\nslurm-code submit [OPTIONS] [DIRECTORY]\nDIRECTORY is an optional path on the remote host to open in VSCode. Relative paths are resolved relative to $HOME. If omitted, VSCode opens the welcome screen on the allocated node.",
-    "crumbs": [
-      "Submitting Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/submit.html#examples",
-    "href": "pages/submit.html#examples",
-    "title": "Submitting Jobs",
-    "section": "Examples",
-    "text": "Examples\nSubmit with default settings and open a project directory:\nslurm-code submit ~/my-project\nRequest more memory and a longer walltime:\nslurm-code submit -m 16g -t 12:00:00 ~/my-project\nSubmit to the GPU partition with a named profile:\nslurm-code submit -P gpu ~/my-project\nOverride a profile’s walltime from the command line:\nslurm-code submit -P gpu -t 24:00:00 ~/my-project\nSubmit without opening a specific directory:\nslurm-code submit -A my_account",
-    "crumbs": [
-      "Submitting Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/submit.html#options",
-    "href": "pages/submit.html#options",
-    "title": "Submitting Jobs",
-    "section": "Options",
-    "text": "Options\n\nResource allocation\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-A, --account\n\nCharge job to specified account\n\n\n-c, --cpus-per-task\n1\nCPUs per task\n\n\n-n, --ntasks\n1\nNumber of tasks\n\n\n-N, --nodes\n\nNumber of nodes (N or min-max)\n\n\n--ntasks-per-node\n\nTasks per node\n\n\n--mincpus\n\nMinimum logical processors per node\n\n\n--cpus-per-gpu\n\nCPUs per allocated GPU\n\n\n\n\n\nMemory\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-m, --mem-per-cpu\n8g\nMemory per allocated CPU\n\n\n--mem\n\nMinimum total real memory (e.g. 4g)\n\n\n\n\n\nTime and scheduling\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-t, --walltime\n08:00:00\nTime limit (e.g. 08:00:00)\n\n\n-p, --partition\n\nPartition requested\n\n\n\n\n\nJob identity\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-J, --job-name\nsc-&lt;dirname&gt;\nJob name (auto-derived from directory if not set)\n\n\n-e, --error\n\nFile for batch script’s standard error\n\n\n\n\n\nNode selection\n\n\n\nOption\nDescription\n\n\n\n\n-w, --nodelist\nRequest specific hosts\n\n\n-x, --exclude\nExclude specific hosts\n\n\n--use-min-nodes\nPrefer smaller node count\n\n\n\n\n\nJob behaviour\n\n\n\nOption\nDescription\n\n\n\n\n--requeue\nPermit the job to be requeued\n\n\n--no-requeue\nDo not requeue the job\n\n\n--oom-kill-step\nOOMKillStep behaviour (0 or 1)\n\n\n--thread-spec\nCount of reserved threads\n\n\n\n\n\nEnvironment\n\n\n\nOption\nDescription\n\n\n\n\n--pixi\nActivate the pixi environment from DIRECTORY on the allocated node\n\n\n\n\nSLURM environment variables\nWhen a DIRECTORY is given, slurm-code writes the job’s SLURM environment variables (such as VS_SLURM_JOB_ID, VS_SLURM_CPUS_PER_TASK, VS_SLURM_MEM_PER_CPU, etc.) to &lt;DIRECTORY&gt;/.slurm-code-slurm-env.sh. These use a VS_ prefix to avoid colliding with native SLURM variables (which would interfere with sbatch and srun). The variables are available in VSCode integrated terminals, which would otherwise not have them since they run outside the job’s process tree.\n\n\nPixi activation\nWhen --pixi is used, slurm-code runs pixi shell-hook in the project directory and writes the activation commands to &lt;DIRECTORY&gt;/.slurm-code-pixi-env.sh. You can also set pixi = true in a submit profile to always activate pixi for that profile.\n\n\nBashrc hook\nOn first use, you will be prompted to add a source line to ~/.bashrc on the cluster:\n[ -f ~/.slurm-code-env.sh ] && source ~/.slurm-code-env.sh\nThe bashrc hook does two things:\n\nSources ~/.slurm-code-env.sh (a loader that is overwritten on each submit with absolute paths to the current project’s SLURM env script). This provides variables like VS_SLURM_JOB_ID and VS_SLURM_MEM_PER_CPU in every shell.\nSources .slurm-code-pixi-env.sh using a relative path, so pixi activation only happens when the shell starts in the project directory (as VSCode integrated terminals do). A regular SSH login starts in ~ and is unaffected.\n\n\n\n\nProfiles\n\n\n\n\n\n\n\nOption\nDescription\n\n\n\n\n-P, --profile\nApply a named submit profile from the config file\n\n\n\nSee Submit Profiles for details on setting up and using profiles.",
-    "crumbs": [
-      "Submitting Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/submit.html#what-happens-when-you-submit",
-    "href": "pages/submit.html#what-happens-when-you-submit",
-    "title": "Submitting Jobs",
-    "section": "What happens when you submit",
-    "text": "What happens when you submit\n\nThe remote directory is verified on the host (if specified)\nAn sbatch command is built from CLI flags, profile values, and defaults\nThe job is submitted via SSH\nslurm-code polls squeue until the job enters RUNNING state\nSSH connectivity to the allocated node is verified\nSLURM environment variables are written to the project directory\nIf --pixi is set, the pixi environment activation script is generated\nBashrc hooks are configured (prompts on first use)\nVSCode opens with a remote connection to the node",
-    "crumbs": [
-      "Submitting Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/submit.html#job-naming",
-    "href": "pages/submit.html#job-naming",
-    "title": "Submitting Jobs",
-    "section": "Job naming",
-    "text": "Job naming\nJobs are automatically named sc-&lt;dirname&gt; based on the directory basename. For example, submitting ~/projects/my-analysis creates a job named sc-my-analysis. If no directory is given, the name is sc-&lt;timestamp&gt;. You can override this with --job-name.\nThe sc- prefix is how slurm-code identifies its own jobs for the jobs, cancel, and connect commands.",
-    "crumbs": [
-      "Submitting Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/jobs.html",
-    "href": "pages/jobs.html",
-    "title": "Listing Jobs",
-    "section": "",
-    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
-    "crumbs": [
-      "Listing Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/jobs.html#listing-jobs",
-    "href": "pages/jobs.html#listing-jobs",
-    "title": "Listing Jobs",
-    "section": "Listing jobs",
-    "text": "Listing jobs\nThe jobs command shows your running slurm-code jobs:\nslurm-code jobs\nExample output:\n     JOBID  NAME                            PARTITION     REQMEM    CPUS    TIMELIMIT     ELAPSED       STATE\n----------------------------------------------------------------------------------------------------------\n   1234567  sc-my-project                   normal        8Gn       1       08:00:00      01:23:45      RUNNING\n   1234568  sc-analysis                     normal        16Gn      4       12:00:00      00:45:12      RUNNING\n\nOptions\n\n\n\nOption\nDescription\n\n\n\n\n--all-states\nInclude PENDING jobs (default: RUNNING only)\n\n\n\nTo also see pending jobs:\nslurm-code jobs --all-states",
-    "crumbs": [
-      "Listing Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/reconnect.html",
-    "href": "pages/reconnect.html",
-    "title": "Reconnecting to Jobs",
-    "section": "",
-    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
-    "crumbs": [
-      "Reconnecting to Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/reconnect.html#reconnecting-to-a-job",
-    "href": "pages/reconnect.html#reconnecting-to-a-job",
-    "title": "Reconnecting to Jobs",
-    "section": "Reconnecting to a job",
-    "text": "Reconnecting to a job\nIf VSCode disconnects or you close the window, use reconnect to reopen it on the same node:\nslurm-code reconnect ~/my-project\nThis finds the running job that matches the directory name and opens VSCode on its allocated node. Relative paths are resolved relative to $HOME.\nIf multiple jobs match the directory name, you’ll be prompted to select one:\nMultiple matching jobs found:\n  [1] 1234567  01:23:45  RUNNING\n  [2] 1234568  00:45:12  RUNNING\nSelect job number:\n\nUsage\nslurm-code reconnect DIRECTORY\n\n\n\nArgument\nDescription\n\n\n\n\nDIRECTORY\nPath on the remote host (used to match the job name)",
-    "crumbs": [
-      "Reconnecting to Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/cancel.html",
-    "href": "pages/cancel.html",
-    "title": "Cancel Jobs",
-    "section": "",
-    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
-    "crumbs": [
-      "Cancel Jobs"
-    ]
-  },
-  {
-    "objectID": "pages/cancel.html#cancelling-jobs",
-    "href": "pages/cancel.html#cancelling-jobs",
-    "title": "Cancel Jobs",
-    "section": "Cancelling jobs",
-    "text": "Cancelling jobs\nThe cancel command cancels slurm-code managed jobs.\n\nCancel by job ID\nslurm-code cancel 1234567\n\n\nCancel by name\nYou can use the directory basename (without the sc- prefix):\nslurm-code cancel my-project\nOr the full job name:\nslurm-code cancel sc-my-project\n\n\nCancel all jobs\nslurm-code cancel --all\n\n\nOptions\n\n\n\nArgument/Option\nDescription\n\n\n\n\nJOB_ID_OR_NAME\nA job ID (numeric) or job name to cancel\n\n\n--all\nCancel all slurm-code managed jobs",
-    "crumbs": [
-      "Cancel Jobs"
-    ]
-  },
-  {
     "objectID": "pages/getting-started.html",
     "href": "pages/getting-started.html",
     "title": "Getting Started",
@@ -208,6 +60,154 @@
     ]
   },
   {
+    "objectID": "pages/managing-jobs.html",
+    "href": "pages/managing-jobs.html",
+    "title": "Managing Jobs",
+    "section": "",
+    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix."
+  },
+  {
+    "objectID": "pages/managing-jobs.html#listing-jobs",
+    "href": "pages/managing-jobs.html#listing-jobs",
+    "title": "Managing Jobs",
+    "section": "Listing jobs",
+    "text": "Listing jobs\nThe jobs command shows your running slurm-code jobs:\nslurm-code jobs\nExample output:\n     JOBID  NAME                            PARTITION     REQMEM    CPUS    TIMELIMIT     ELAPSED       STATE\n----------------------------------------------------------------------------------------------------------\n   1234567  sc-my-project                   normal        8Gn       1       08:00:00      01:23:45      RUNNING\n   1234568  sc-analysis                     normal        16Gn      4       12:00:00      00:45:12      RUNNING\n\nOptions\n\n\n\nOption\nDescription\n\n\n\n\n--all-states\nInclude PENDING jobs (default: RUNNING only)\n\n\n\nTo also see pending jobs:\nslurm-code jobs --all-states"
+  },
+  {
+    "objectID": "pages/managing-jobs.html#cancelling-jobs",
+    "href": "pages/managing-jobs.html#cancelling-jobs",
+    "title": "Managing Jobs",
+    "section": "Cancelling jobs",
+    "text": "Cancelling jobs\nThe cancel command cancels slurm-code managed jobs.\n\nCancel by job ID\nslurm-code cancel 1234567\n\n\nCancel by name\nYou can use the directory basename (without the sc- prefix):\nslurm-code cancel my-project\nOr the full job name:\nslurm-code cancel sc-my-project\n\n\nCancel all jobs\nslurm-code cancel --all\n\n\nOptions\n\n\n\nArgument/Option\nDescription\n\n\n\n\nJOB_ID_OR_NAME\nA job ID (numeric) or job name to cancel\n\n\n--all\nCancel all slurm-code managed jobs"
+  },
+  {
+    "objectID": "pages/managing-jobs.html#reconnecting-to-a-job",
+    "href": "pages/managing-jobs.html#reconnecting-to-a-job",
+    "title": "Managing Jobs",
+    "section": "Reconnecting to a job",
+    "text": "Reconnecting to a job\nIf VSCode disconnects or you close the window, use reconnect to reopen it on the same node:\nslurm-code reconnect ~/my-project\nThis finds the running job that matches the directory name and opens VSCode on its allocated node. Relative paths are resolved relative to $HOME.\nIf multiple jobs match the directory name, you’ll be prompted to select one:\nMultiple matching jobs found:\n  [1] 1234567  01:23:45  RUNNING\n  [2] 1234568  00:45:12  RUNNING\nSelect job number:\n\nUsage\nslurm-code reconnect DIRECTORY\n\n\n\nArgument\nDescription\n\n\n\n\nDIRECTORY\nPath on the remote host (used to match the job name)"
+  },
+  {
+    "objectID": "pages/submit.html",
+    "href": "pages/submit.html",
+    "title": "Submitting Jobs",
+    "section": "",
+    "text": "The submit command creates a SLURM job, waits for a node to be allocated and ready, then opens VSCode connected to that node.",
+    "crumbs": [
+      "Submitting Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/submit.html#usage",
+    "href": "pages/submit.html#usage",
+    "title": "Submitting Jobs",
+    "section": "Usage",
+    "text": "Usage\nslurm-code submit [OPTIONS] [DIRECTORY]\nDIRECTORY is an optional path on the remote host to open in VSCode. Relative paths are resolved relative to $HOME. If omitted, VSCode opens the welcome screen on the allocated node.",
+    "crumbs": [
+      "Submitting Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/submit.html#examples",
+    "href": "pages/submit.html#examples",
+    "title": "Submitting Jobs",
+    "section": "Examples",
+    "text": "Examples\nSubmit with default settings and open a project directory:\nslurm-code submit ~/my-project\nRequest more memory and a longer walltime:\nslurm-code submit -m 16g -t 12:00:00 ~/my-project\nSubmit to the GPU partition with a named profile:\nslurm-code submit -P gpu ~/my-project\nOverride a profile’s walltime from the command line:\nslurm-code submit -P gpu -t 24:00:00 ~/my-project\nActivate the project’s pixi environment (or its cuda environment) in terminals:\nslurm-code submit --pixi ~/my-project\nslurm-code submit --pixi-env cuda ~/my-project\nActivate a conda environment, or the project’s .venv (uv):\nslurm-code submit --conda myenv ~/my-project\nslurm-code submit --uv ~/my-project\nSubmit without opening a specific directory:\nslurm-code submit -A my_account",
+    "crumbs": [
+      "Submitting Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/submit.html#options",
+    "href": "pages/submit.html#options",
+    "title": "Submitting Jobs",
+    "section": "Options",
+    "text": "Options\n\nResource allocation\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-A, --account\n\nCharge job to specified account\n\n\n-c, --cpus-per-task\n1\nCPUs per task\n\n\n-n, --ntasks\n1\nNumber of tasks\n\n\n-N, --nodes\n\nNumber of nodes (N or min-max)\n\n\n--ntasks-per-node\n\nTasks per node\n\n\n--mincpus\n\nMinimum logical processors per node\n\n\n--cpus-per-gpu\n\nCPUs per allocated GPU\n\n\n\n\n\nMemory\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-m, --mem-per-cpu\n8g\nMemory per allocated CPU\n\n\n--mem\n\nMinimum total real memory (e.g. 4g)\n\n\n\n\n\nTime and scheduling\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-t, --walltime\n08:00:00\nTime limit (e.g. 08:00:00)\n\n\n-p, --partition\n\nPartition requested\n\n\n\n\n\nJob identity\n\n\n\n\n\n\n\n\nOption\nDefault\nDescription\n\n\n\n\n-J, --job-name\nsc-&lt;dirname&gt;\nJob name (auto-derived from directory if not set)\n\n\n-e, --error\n\nFile for batch script’s standard error\n\n\n\n\n\nNode selection\n\n\n\nOption\nDescription\n\n\n\n\n-w, --nodelist\nRequest specific hosts\n\n\n-x, --exclude\nExclude specific hosts\n\n\n--use-min-nodes\nPrefer smaller node count\n\n\n\n\n\nJob behaviour\n\n\n\nOption\nDescription\n\n\n\n\n--requeue\nPermit the job to be requeued\n\n\n--no-requeue\nDo not requeue the job\n\n\n--oom-kill-step\nOOMKillStep behaviour (0 or 1)\n\n\n--thread-spec\nCount of reserved threads\n\n\n\n\n\nEnvironment\n\n\n\nOption\nDescription\n\n\n\n\n--pixi\nActivate the pixi environment of the workspace containing DIRECTORY\n\n\n--pixi-env NAME\npixi environment to activate (implies --pixi; default: default)\n\n\n--conda NAME_OR_PREFIX\nActivate a conda environment, by name (as for conda activate) or prefix path\n\n\n--conda-exe PATH\nconda executable on the cluster (default: auto-detect)\n\n\n--uv\nActivate the virtual environment DIRECTORY/.venv (created by uv or python -m venv)\n\n\n--venv PATH\nVirtual environment to activate, relative to DIRECTORY (implies --uv)\n\n\n--no-env\nActivate no environment, even if the profile sets one\n\n\n\nAt most one environment can be chosen, and it requires a DIRECTORY.\n\nSLURM environment variables\nVSCode integrated terminals run outside the job’s process tree, so they don’t get the job’s SLURM environment variables. slurm-code provides them under a VS_ prefix (VS_SLURM_JOB_ID, VS_SLURM_JOB_NAME, VS_SLURM_JOB_PARTITION, VS_SLURM_JOB_ACCOUNT, VS_SLURM_JOB_NUM_NODES, VS_SLURM_CPUS_ON_NODE, VS_SLURM_JOB_NODELIST, VS_SLURM_TIMELIMIT, VS_SLURM_SUBMIT_DIR, VS_SLURM_CPUS_PER_TASK, VS_SLURM_NTASKS and VS_SLURM_MEM_PER_CPU in MB). The prefix avoids colliding with native SLURM variables, which would interfere with sbatch and srun.\nThe variables are looked up live each time an interactive shell starts on a compute node. Nothing job-specific is written to disk, so there is nothing to clean up and nothing goes stale. The lookup runs squeue and scontrol for the current node, which takes a few milliseconds. On a login node it does nothing.\nWhich job is used:\n\nslurm-code jobs are recognised by their --comment=slurm-code tag, or by the sc- name prefix for jobs submitted with older versions. Other jobs you run on the node are ignored.\nIf several slurm-code jobs run on the node, the job whose working directory (the DIRECTORY you submitted) contains the shell’s current directory is used. VSCode terminals start in the project folder, so this picks the right job.\nIf the current directory is in none of the jobs’ directories and there is exactly one slurm-code job on the node, that job is used.\nIf the choice is ambiguous (for example two jobs on the same directory), no variables are set.\n\nShells started inside a job step (where SLURM_JOB_ID is set) are left alone. Set SLURM_CODE_NO_ENV=1 to turn the lookup off.\n\n\nEnvironment activation\nWith --pixi, --conda or --uv (or env in a submit profile), terminals you open in the job’s DIRECTORY, or below it, start with that environment active. Nothing is written to the project or your home directory: the choice is stored in the job’s SLURM comment (for example slurm-code;v=1;env=conda;prefix=...) and disappears with the job.\nBefore submitting, slurm-code checks the environment on the login node and stops with an explanation if something is wrong, for example a missing environment, a missing .venv, or conda that cannot be found:\n\npixi: the workspace is found as pixi finds it (DIRECTORY or a parent with pixi.toml or pyproject.toml), and the environment must be defined in it. slurm-code never changes pixi.lock: if the lock file is missing or out of date with the manifest, run pixi install in the workspace first.\nconda: conda is found from your own conda setup (conda init), PATH, or the usual install locations (~/miniforge3, ~/mambaforge, ~/miniconda3, …). Use --conda-exe or conda_exe in a profile if it is elsewhere. Names are resolved exactly as conda activate resolves them, so --conda base works too.\nuv: the virtual environment must exist (create it with uv sync or uv venv on the cluster).\n\nA pixi environment is then installed with pixi install --frozen on the login node, before the job is submitted: compute nodes may have no internet access, and the environment lives on the shared filesystem. If that fails (for example a GPU environment whose system requirements only a GPU node meets), it is retried on the compute node once the job runs, using the shared package cache.\nOnce the job runs, slurm-code prepares the environment on the allocated node: it runs the activation once (and pixi install --frozen again, a no-op if already installed), so files are cached on the node and the first terminal opens quickly. If this fails, you are asked whether to cancel the job.\nWhen a terminal opens, the bashrc hook activates the environment at the first prompt, after the rest of your ~/.bashrc has run. Later lines in ~/.bashrc, such as a conda init block that activates base, therefore cannot undo it. The activation is the tool’s own, so the result is the same as typing it:\n\npixi: pixi shell-hook --as-is (never installs anything at terminal start)\nconda: conda activate (conda deactivate works as usual)\nuv: source .venv/bin/activate (deactivate works as usual)\n\nDetails:\n\nActivation only happens in terminals started inside the job’s DIRECTORY. Other shells on the node, such as a plain ssh login that starts in ~, still get the VS_SLURM_* variables but no environment.\nIf the same environment is already active (for example in a nested shell), it is not activated again. A different active environment, such as conda’s base, does not prevent activation; the job’s environment is activated on top, as typing the command would do.\nActivation is limited to 10 s (pixi) or 30 s (conda) and can be interrupted with Ctrl-C. If it takes longer than 2 s, or fails, a one-line message says so.\nCommands run as bash -ic '...' show no prompt and are not activated.\nSet SLURM_CODE_NO_ACTIVATE=1 to turn off activation, keeping the VS_SLURM_* variables.\nUse slurm-code reconnect DIRECTORY --pixi (or --conda, --uv, --no-env) to set or change the environment of a running job. This applies to terminals opened afterwards.\n\n\n\n\n\n\n\nNote\n\n\n\nOnly terminals are activated. The VSCode Python extension, Jupyter kernels and tasks choose their interpreter themselves: select the environment’s Python in VSCode (for pixi it is in .pixi/envs/&lt;env&gt;/bin/python). To avoid the Python extension activating another environment in the same terminals, set \"python.terminal.activateEnvironment\": false in VSCode’s settings.\n\n\n\n\n\n\n\n\nWarning\n\n\n\nActivation runs code from the project: pixi activation scripts, conda activate.d scripts and .venv/bin/activate. Anyone who can write to the project directory can change what runs in your terminals there, so don’t make project directories group-writable unless you trust the group.\n\n\nJob comments, including environment paths, are visible to other users via squeue, like the job’s working directory.\n\n\nBashrc hook\nOn every submit and reconnect, slurm-code writes the hook script to ~/.slurm-code-hook.sh on the cluster. The script is the same for every job; rewriting it just keeps it up to date, and a newer version installed by a newer slurm-code is never replaced by an older one. On first use, you will be prompted to add this line to ~/.bashrc on the cluster:\n[ -f ~/.slurm-code-hook.sh ] && . ~/.slurm-code-hook.sh\nIn interactive shells on a compute node it provides the VS_SLURM_* variables and schedules environment activation for the first prompt.\n\nUpgrading from slurm-code 0.1.32 or earlier\nOlder versions wrote the variables to &lt;DIRECTORY&gt;/.slurm-code-slurm-env.sh and a loader ~/.slurm-code-env.sh. These files went stale after the job ended. The next submit or reconnect deletes the loader, the project file it pointed to, and the file in the submitted DIRECTORY. The old ~/.slurm-code-env.sh line in ~/.bashrc then does nothing and can be removed. To delete leftover files in other projects:\nfind ~ -name .slurm-code-slurm-env.sh -delete\nOlder versions also implemented --pixi with a file &lt;DIRECTORY&gt;/.slurm-code-pixi-env.sh and this line in ~/.bashrc:\n[ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh\nThat line runs .slurm-code-pixi-env.sh from whatever directory a shell starts in, so anyone able to create that file in a directory you cd into could run code in your shell. submit offers to remove the line (default yes; a backup is saved as ~/.bashrc.slurm-code.bak) and deletes the file in the submitted DIRECTORY. Jobs started by an older version have no environment recorded; reconnect tells you so and you can add one with slurm-code reconnect DIRECTORY --pixi. To delete leftover files elsewhere (including project directories reached through symlinks):\nfind -L ~ -name .slurm-code-pixi-env.sh -delete\nIf an older slurm-code is still used against the same cluster account (for example on another computer), it recreates the old files and lines and replaces the hook with its own version. Upgrade all installations.\n\n\n\n\nProfiles\n\n\n\n\n\n\n\nOption\nDescription\n\n\n\n\n-P, --profile\nApply a named submit profile from the config file\n\n\n\nSee Submit Profiles for details on setting up and using profiles.",
+    "crumbs": [
+      "Submitting Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/submit.html#what-happens-when-you-submit",
+    "href": "pages/submit.html#what-happens-when-you-submit",
+    "title": "Submitting Jobs",
+    "section": "What happens when you submit",
+    "text": "What happens when you submit\n\nThe remote directory is verified on the host (if specified)\nIf an environment is chosen (--pixi, --conda, --uv or the profile’s env), it is checked on the login node (and a pixi environment installed there)\nAn sbatch command is built from CLI flags, profile values, and defaults, and the job is submitted via SSH\nslurm-code polls squeue until the job enters RUNNING state\nSSH connectivity to the allocated node is verified\nIf an environment is chosen, it is warmed up on the node\nThe environment hook ~/.slurm-code-hook.sh is installed or refreshed, and files from older versions are removed\n~/.bashrc is checked: the hook line is added and the unsafe line from older versions removed (prompts)\nVSCode opens with a remote connection to the node",
+    "crumbs": [
+      "Submitting Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/submit.html#job-naming",
+    "href": "pages/submit.html#job-naming",
+    "title": "Submitting Jobs",
+    "section": "Job naming",
+    "text": "Job naming\nJobs are automatically named sc-&lt;dirname&gt; based on the directory basename. For example, submitting ~/projects/my-analysis creates a job named sc-my-analysis. If no directory is given, the name is sc-&lt;timestamp&gt;. You can override this with --job-name.\nThe sc- prefix is how slurm-code identifies its own jobs for the jobs, cancel, and connect commands.",
+    "crumbs": [
+      "Submitting Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/jobs.html",
+    "href": "pages/jobs.html",
+    "title": "Listing Jobs",
+    "section": "",
+    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
+    "crumbs": [
+      "Listing Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/jobs.html#listing-jobs",
+    "href": "pages/jobs.html#listing-jobs",
+    "title": "Listing Jobs",
+    "section": "Listing jobs",
+    "text": "Listing jobs\nThe jobs command shows your running slurm-code jobs:\nslurm-code jobs\nExample output:\n     JOBID  NAME                            PARTITION     REQMEM    CPUS    TIMELIMIT     ELAPSED       STATE\n----------------------------------------------------------------------------------------------------------\n   1234567  sc-my-project                   normal        8Gn       1       08:00:00      01:23:45      RUNNING\n   1234568  sc-analysis                     normal        16Gn      4       12:00:00      00:45:12      RUNNING\n\nOptions\n\n\n\nOption\nDescription\n\n\n\n\n--all-states\nInclude PENDING jobs (default: RUNNING only)\n\n\n\nTo also see pending jobs:\nslurm-code jobs --all-states",
+    "crumbs": [
+      "Listing Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/reconnect.html",
+    "href": "pages/reconnect.html",
+    "title": "Reconnecting to Jobs",
+    "section": "",
+    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
+    "crumbs": [
+      "Reconnecting to Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/reconnect.html#reconnecting-to-a-job",
+    "href": "pages/reconnect.html#reconnecting-to-a-job",
+    "title": "Reconnecting to Jobs",
+    "section": "Reconnecting to a job",
+    "text": "Reconnecting to a job\nIf VSCode disconnects or you close the window, use reconnect to reopen it on the same node:\nslurm-code reconnect ~/my-project\nThis finds the running job that matches the directory name and opens VSCode on its allocated node. Relative paths are resolved relative to $HOME.\nIf multiple jobs match the directory name, you’ll be prompted to select one:\nMultiple matching jobs found:\n  [1] 1234567  01:23:45  RUNNING\n  [2] 1234568  00:45:12  RUNNING\nSelect job number:\n\nUsage\nslurm-code reconnect [OPTIONS] DIRECTORY\n\n\n\nArgument\nDescription\n\n\n\n\nDIRECTORY\nPath on the remote host (used to match the job name)\n\n\n\n\n\nSetting or changing the environment\nreconnect accepts the same environment options as submit: --pixi, --pixi-env, --conda, --conda-exe, --uv, --venv and --no-env. With one of them, slurm-code checks and prepares the environment, then records it in the running job (scontrol update ... Comment=...), so terminals opened afterwards activate it. Terminals that are already open keep what they have.\n# switch the running job to the project's cuda pixi environment\nslurm-code reconnect ~/my-project --pixi-env cuda\n\n# stop activating an environment\nslurm-code reconnect ~/my-project --no-env\nThis is also how to add environment activation to a job started by an older slurm-code (0.1.32 or earlier), which recorded no environment. reconnect points this out when it finds that job’s old .slurm-code-pixi-env.sh file.",
+    "crumbs": [
+      "Reconnecting to Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/cancel.html",
+    "href": "pages/cancel.html",
+    "title": "Cancel Jobs",
+    "section": "",
+    "text": "slurm-code provides commands to list, cancel, and reconnect to jobs that were submitted through slurm-code submit. These commands identify managed jobs by their sc- name prefix.",
+    "crumbs": [
+      "Cancel Jobs"
+    ]
+  },
+  {
+    "objectID": "pages/cancel.html#cancelling-jobs",
+    "href": "pages/cancel.html#cancelling-jobs",
+    "title": "Cancel Jobs",
+    "section": "Cancelling jobs",
+    "text": "Cancelling jobs\nThe cancel command cancels slurm-code managed jobs.\n\nCancel by job ID\nslurm-code cancel 1234567\n\n\nCancel by name\nYou can use the directory basename (without the sc- prefix):\nslurm-code cancel my-project\nOr the full job name:\nslurm-code cancel sc-my-project\n\n\nCancel all jobs\nslurm-code cancel --all\n\n\nOptions\n\n\n\nArgument/Option\nDescription\n\n\n\n\nJOB_ID_OR_NAME\nA job ID (numeric) or job name to cancel\n\n\n--all\nCancel all slurm-code managed jobs",
+    "crumbs": [
+      "Cancel Jobs"
+    ]
+  },
+  {
     "objectID": "pages/profiles.html",
     "href": "pages/profiles.html",
     "title": "Submit Profiles",
@@ -242,7 +242,7 @@
     "href": "pages/profiles.html#valid-keys",
     "title": "Submit Profiles",
     "section": "Valid keys",
-    "text": "Valid keys\nProfile keys use the same names as the CLI options (with underscores instead of hyphens):\n\n\n\nKey\nCorresponding option\n\n\n\n\naccount\n--account\n\n\ncpus_per_task\n--cpus-per-task\n\n\ncpus_per_gpu\n--cpus-per-gpu\n\n\nerror\n--error\n\n\nexclude\n--exclude\n\n\njob_name\n--job-name\n\n\nmem\n--mem\n\n\nmem_per_cpu\n--mem-per-cpu\n\n\nmincpus\n--mincpus\n\n\nno_requeue\n--no-requeue\n\n\nnodes\n--nodes\n\n\nnodelist\n--nodelist\n\n\nntasks\n--ntasks\n\n\nntasks_per_node\n--ntasks-per-node\n\n\noom_kill_step\n--oom-kill-step\n\n\npartition\n--partition\n\n\nrequeue\n--requeue\n\n\nthread_spec\n--thread-spec\n\n\nuse_min_nodes\n--use-min-nodes\n\n\nwalltime\n--walltime\n\n\n\nBoolean keys (no_requeue, requeue, use_min_nodes) accept true/false, yes/no, or 1/0.",
+    "text": "Valid keys\nProfile keys use the same names as the CLI options (with underscores instead of hyphens):\n\n\n\n\n\n\n\nKey\nCorresponding option\n\n\n\n\naccount\n--account\n\n\ncpus_per_task\n--cpus-per-task\n\n\nconda_exe\n--conda-exe\n\n\ncpus_per_gpu\n--cpus-per-gpu\n\n\nenv\n--pixi, --pixi-env, --conda, --uv, --venv (see below)\n\n\nerror\n--error\n\n\nexclude\n--exclude\n\n\njob_name\n--job-name\n\n\nmem\n--mem\n\n\nmem_per_cpu\n--mem-per-cpu\n\n\nmincpus\n--mincpus\n\n\nno_requeue\n--no-requeue\n\n\nnodes\n--nodes\n\n\nnodelist\n--nodelist\n\n\nntasks\n--ntasks\n\n\nntasks_per_node\n--ntasks-per-node\n\n\noom_kill_step\n--oom-kill-step\n\n\npartition\n--partition\n\n\nrequeue\n--requeue\n\n\nthread_spec\n--thread-spec\n\n\nuse_min_nodes\n--use-min-nodes\n\n\nwalltime\n--walltime\n\n\n\nBoolean keys (no_requeue, requeue, use_min_nodes) accept true/false, yes/no, or 1/0.\n\nEnvironment\nenv selects the environment activated in terminals:\n\n\n\nValue\nSame as\n\n\n\n\nenv = pixi\n--pixi\n\n\nenv = pixi:cuda\n--pixi-env cuda\n\n\nenv = conda:myenv\n--conda myenv (a name or a prefix path)\n\n\nenv = uv\n--uv\n\n\nenv = uv:envs/gpu\n--venv envs/gpu\n\n\nenv = none\n--no-env\n\n\n\n[gpu]\npartition = gpu\nenv = pixi:cuda\n\n[analysis]\nenv = conda:analysis\nconda_exe = /faststorage/project/me/miniforge3/bin/conda\nAn environment option on the command line replaces the profile’s env, and --no-env removes it. The older key pixi = true still works and means env = pixi; a profile (including [DEFAULT]) must not set both pixi and env.",
     "crumbs": [
       "Submit Profiles"
     ]
