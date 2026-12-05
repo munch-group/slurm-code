@@ -152,3 +152,5 @@ mamba/micromamba envs as a kind (extensible via `env=`), modules, zsh/fish.
   deactivate`, uv venv incl. `deactivate`, `--no-env`, reconnect switching env via `scontrol update`,
   activation only inside DIRECTORY, no double activation in nested shells. First-prompt cost: pixi ~0.4–0.5 s,
   conda ~0.8 s, uv ~30 ms.
+- Warm-up persistence: a conda terminal opened 11 min after the warm-up activated in 0.4–0.5 s (vs 18.6 s
+  fully cold). Measured on an otherwise idle job; heavy memory pressure in the job could still evict caches.
