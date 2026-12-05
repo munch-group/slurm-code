@@ -11,30 +11,181 @@ from slurm_code.config import (
     get_profile,
     load_config,
 )
+from slurm_code.activation import (
+    EnvError,
+    build_comment,
+    describe_comment,
+    select_env_spec,
+)
 from slurm_code.core import (
+    HOOK_BASHRC_LINE,
     JOB_NAME_PREFIX,
-    PIXI_BASHRC_LINE,
+    LEGACY_PIXI_BASHRC_LINE,
     add_bashrc_lines,
-    build_sbatch_command,
+    build_sbatch_args,
+    cancel_job,
     cancel_managed_jobs,
     check_remote_directory,
-    derive_job_name,
+    get_job_comment,
+    has_hook_line,
+    install_env_on_login,
     list_managed_jobs,
-    missing_bashrc_lines,
     open_vscode,
+    prepare_env_on_node,
+    read_remote_bashrc,
+    remove_legacy_pixi_lines,
+    run_preflight,
+    set_job_comment,
     setup_env_hook,
     submit_and_wait_for_job,
+    write_remote_bashrc,
 )
 
 
+def _env_options(f):
+    """Environment activation options shared by submit and reconnect."""
+    options = [
+        click.option(
+            "--pixi",
+            is_flag=True,
+            help="Activate the pixi environment of the workspace containing DIRECTORY.",
+        ),
+        click.option(
+            "--pixi-env",
+            metavar="NAME",
+            help="pixi environment to activate (implies --pixi; default: default).",
+        ),
+        click.option(
+            "--conda",
+            metavar="NAME_OR_PREFIX",
+            help="Activate this conda environment (name or prefix path).",
+        ),
+        click.option(
+            "--conda-exe",
+            metavar="PATH",
+            help="conda executable on the cluster (default: auto-detect).",
+        ),
+        click.option(
+            "--uv",
+            is_flag=True,
+            help="Activate the virtual environment DIRECTORY/.venv (uv or venv).",
+        ),
+        click.option(
+            "--venv",
+            metavar="PATH",
+            help="Virtual environment to activate, relative to DIRECTORY (implies --uv).",
+        ),
+        click.option(
+            "--no-env",
+            is_flag=True,
+            help="Do not activate any environment (overrides the profile).",
+        ),
+    ]
+    for option in reversed(options):
+        f = option(f)
+    return f
+
+
 def _install_env_hook(host, directory=None):
-    """Install/refresh the SLURM env hook on the remote, warning on failure."""
-    if not setup_env_hook(directory, host):
+    """Install/refresh the env hook on the remote, warning on failure."""
+    setup = setup_env_hook(directory, host)
+    if not setup.ok:
         click.echo(
-            "Warning: Failed to install the SLURM environment hook "
+            "Warning: Failed to install the environment hook "
             "(~/.slurm-code-hook.sh) on the cluster.",
             err=True,
         )
+    elif setup.newer_kept:
+        click.echo(
+            "Note: a newer slurm-code installed ~/.slurm-code-hook.sh; it was kept. "
+            "Consider upgrading this slurm-code.",
+            err=True,
+        )
+    return setup
+
+
+def _resolve_env(host, directory, spec, conda_exe):
+    """Check the requested environment on the cluster before submitting."""
+    if spec is None:
+        return None
+    if directory is None:
+        click.echo(
+            "Error: --pixi, --conda and --uv (or a profile env) require a DIRECTORY.",
+            err=True,
+        )
+        sys.exit(1)
+    click.echo(f"Checking the {spec.describe()} on {host}...")
+    try:
+        resolved = run_preflight(spec, directory, host, conda_exe)
+    except EnvError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+    if resolved.spec.kind == "pixi":
+        # Compute nodes may have no internet: download/install on the login node
+        click.echo(f"Installing the {spec.describe()} on {host} (if needed)...")
+        error = install_env_on_login(resolved, host)
+        if error:
+            click.echo(
+                f"Warning: pixi install failed on {host}; it will be retried on the "
+                f"compute node (which may lack internet access):\n{error}",
+                err=True,
+            )
+    return resolved
+
+
+def _prepare_env(resolved, node, jobid, host, offer_cancel=True):
+    """Install/warm up the environment on the node. Returns False on failure."""
+    click.echo(f"Preparing the {resolved.spec.describe()} on {node}...")
+    try:
+        seconds = prepare_env_on_node(resolved, node)
+    except EnvError as e:
+        click.echo(f"Error: {e}", err=True)
+        if offer_cancel:
+            if click.confirm(f"Cancel job {jobid}?", default=True):
+                cancel_job(jobid, host)
+                click.echo(f"Cancelled job {jobid}.")
+                sys.exit(1)
+            click.echo("Continuing; terminals will report why activation fails.")
+        return False
+    if seconds is not None:
+        click.echo(f"Environment ready ({seconds} s).")
+    return True
+
+
+def _ensure_bashrc(host):
+    """Remove the unsafe legacy pixi line and make sure the hook line is there."""
+    try:
+        content = read_remote_bashrc(host)
+    except RuntimeError as e:
+        click.echo(f"Warning: {e}", err=True)
+        return
+    _, removed = remove_legacy_pixi_lines(content)
+    if removed and click.confirm(
+        "~/.bashrc on the cluster contains this line from an older slurm-code:\n"
+        f"  {LEGACY_PIXI_BASHRC_LINE}\n"
+        "It runs .slurm-code-pixi-env.sh from any directory a shell starts in, "
+        "which is unsafe and no longer needed. Remove it? "
+        "(backup: ~/.bashrc.slurm-code.bak)",
+        default=True,
+    ):
+        content, removed = remove_legacy_pixi_lines(read_remote_bashrc(host))
+        if removed:
+            write_remote_bashrc(content, host)
+            click.echo("Removed. Backup saved as ~/.bashrc.slurm-code.bak.")
+
+    if not has_hook_line(content):
+        if click.confirm(
+            "Add slurm-code hook to ~/.bashrc on the cluster? "
+            "(Provides SLURM environment variables and environment activation "
+            "in VSCode terminals)"
+        ):
+            add_bashrc_lines([HOOK_BASHRC_LINE], host)
+            click.echo("Added slurm-code hook to ~/.bashrc.")
+        else:
+            click.echo(
+                "Skipped. To set up manually, add this line to ~/.bashrc:\n"
+                f"  {HOOK_BASHRC_LINE}"
+            )
 
 
 @click.group()
@@ -88,12 +239,7 @@ def slurm_code(ctx, host):
     help="Memory per allocated CPU.",
 )
 @click.option("--cpus-per-gpu", help="CPUs per allocated GPU.")
-@click.option(
-    "--pixi",
-    is_flag=True,
-    default=False,
-    help="Activate pixi environment from DIRECTORY on the allocated node.",
-)
+@_env_options
 @click.option(
     "-P",
     "--profile",
@@ -101,7 +247,9 @@ def slurm_code(ctx, host):
     help="Submit profile from config file.",
 )
 @click.pass_context
-def submit(ctx, directory, profile, pixi, **kwargs):
+def submit(
+    ctx, directory, profile, pixi, pixi_env, conda, conda_exe, uv, venv, no_env, **kwargs
+):
     """Submit a SLURM job, wait for allocation, and open VSCode.
 
     DIRECTORY is the optional path on the remote host to open in VSCode.
@@ -128,18 +276,28 @@ def submit(ctx, directory, profile, pixi, **kwargs):
     config = load_config()
     profile_values = get_profile(config, profile)
 
-    # Resolve --pixi: CLI flag wins, then profile value
-    if not pixi and "pixi" in profile_values:
-        pixi = coerce_profile_value("pixi", profile_values["pixi"])
-
-    if pixi and directory is None:
-        click.echo(
-            "Error: --pixi requires a DIRECTORY argument (the pixi project path).",
-            err=True,
+    # Environment to activate: CLI options win, then the profile's env
+    try:
+        spec = select_env_spec(
+            pixi=pixi,
+            pixi_env=pixi_env,
+            conda=conda,
+            uv=uv,
+            venv=venv,
+            no_env=no_env,
+            profile=profile_values,
         )
+    except EnvError as e:
+        raise click.UsageError(str(e))
+    conda_exe = conda_exe or profile_values.get("conda_exe")
+    resolved = _resolve_env(host, directory, spec, conda_exe)
+    try:
+        comment = build_comment(resolved)
+    except EnvError as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    params = {}
+    params = {"comment": comment}
     if directory is not None:
         params["directory"] = directory
 
@@ -185,38 +343,19 @@ def submit(ctx, directory, profile, pixi, **kwargs):
             if value is not None and value is not False:
                 params[param_key] = value
 
-    sbatch_cmd = build_sbatch_command(params)
+    sbatch_args = build_sbatch_args(params)
 
     try:
-        node = submit_and_wait_for_job(
-            sbatch_cmd,
-            host,
-            pixi_dir=directory if pixi else None,
-        )
+        jobid, node = submit_and_wait_for_job(sbatch_args, host)
     except RuntimeError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    _install_env_hook(host, directory)
+    if resolved is not None:
+        _prepare_env(resolved, node, jobid, host)
 
-    # Make sure ~/.bashrc sources the env hook (and, with a DIRECTORY,
-    # the relative-path pixi activation script, as before)
-    missing = missing_bashrc_lines(host, include_pixi=directory is not None)
-    if missing:
-        wants_pixi = PIXI_BASHRC_LINE in missing
-        if click.confirm(
-            "Add slurm-code hook to ~/.bashrc on the cluster? "
-            "(Provides SLURM environment variables"
-            + (" and pixi activation" if wants_pixi else "")
-            + " in VSCode terminals)"
-        ):
-            add_bashrc_lines(missing, host)
-            click.echo("Added slurm-code hook to ~/.bashrc.")
-        else:
-            click.echo(
-                "Skipped. To set up manually, add these lines to ~/.bashrc:\n"
-                + "".join(f"  {line}\n" for line in missing).rstrip("\n")
-            )
+    _install_env_hook(host, directory)
+    _ensure_bashrc(host)
 
     open_vscode(node, directory)
 
@@ -279,11 +418,14 @@ def cancel(ctx, job_id_or_name, cancel_all):
 
 @slurm_code.command()
 @click.argument("directory")
+@_env_options
 @click.pass_context
-def reconnect(ctx, directory):
+def reconnect(ctx, directory, pixi, pixi_env, conda, conda_exe, uv, venv, no_env):
     """Reconnect VSCode to a running slurm-code job.
 
     DIRECTORY is the path on the remote host (used to match the job name).
+    With --pixi, --conda, --uv or --no-env, the job's environment is set or
+    changed first (applies to terminals opened afterwards).
     """
     host = ctx.obj["host"]
 
@@ -336,9 +478,45 @@ def reconnect(ctx, directory):
     nodes = expand_node_list(nodelist)
     node = nodes[0]
 
-    _install_env_hook(host, directory)
+    jobid = job["jobid"]
+    change_env = any([pixi, pixi_env, conda, uv, venv, no_env])
+    if change_env:
+        try:
+            spec = select_env_spec(
+                pixi=pixi, pixi_env=pixi_env, conda=conda, uv=uv, venv=venv, no_env=no_env
+            )
+        except EnvError as e:
+            raise click.UsageError(str(e))
+        resolved = _resolve_env(host, directory, spec, conda_exe)
+        if resolved is not None and not _prepare_env(
+            resolved, node, jobid, host, offer_cancel=False
+        ):
+            sys.exit(1)
+        try:
+            set_job_comment(jobid, build_comment(resolved), host)
+        except (EnvError, RuntimeError) as e:
+            click.echo(f"Error: {e}", err=True)
+            sys.exit(1)
+        if resolved is None:
+            click.echo(f"Job {jobid}: no environment will be activated in new terminals.")
+        else:
+            click.echo(
+                f"Job {jobid}: new terminals will activate the {resolved.spec.describe()}."
+            )
 
-    click.echo(f"Connecting to {node} (job {job['jobid']})...")
+    setup = _install_env_hook(host, directory)
+    if (
+        not change_env
+        and setup.legacy_pixi_removed
+        and not describe_comment(get_job_comment(jobid, host))
+    ):
+        click.echo(
+            "Note: this job used pixi activation from an older slurm-code. To activate "
+            f"pixi in new terminals, run: slurm-code reconnect {directory} --pixi",
+            err=True,
+        )
+
+    click.echo(f"Connecting to {node} (job {jobid})...")
     open_vscode(node, directory)
 
 

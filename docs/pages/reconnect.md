@@ -26,9 +26,23 @@ Select job number:
 ### Usage
 
 ```bash
-slurm-code reconnect DIRECTORY
+slurm-code reconnect [OPTIONS] DIRECTORY
 ```
 
 | Argument | Description |
 |----------|-------------|
 | `DIRECTORY` | Path on the remote host (used to match the job name) |
+
+### Setting or changing the environment
+
+`reconnect` accepts the same environment options as [`submit`](submit.md#environment-activation): `--pixi`, `--pixi-env`, `--conda`, `--conda-exe`, `--uv`, `--venv` and `--no-env`. With one of them, slurm-code checks and prepares the environment, then records it in the running job (`scontrol update ... Comment=...`), so terminals opened afterwards activate it. Terminals that are already open keep what they have.
+
+```bash
+# switch the running job to the project's cuda pixi environment
+slurm-code reconnect ~/my-project --pixi-env cuda
+
+# stop activating an environment
+slurm-code reconnect ~/my-project --no-env
+```
+
+This is also how to add environment activation to a job started by an older slurm-code (0.1.32 or earlier), which recorded no environment. `reconnect` points this out when it finds that job's old `.slurm-code-pixi-env.sh` file.

@@ -6,8 +6,20 @@ import shlex
 import subprocess
 import time
 from datetime import datetime
+from dataclasses import dataclass
 from importlib import resources
-from typing import Optional
+from typing import List, Optional, Tuple
+
+from slurm_code.activation import (
+    EnvError,
+    EnvSpec,
+    ResolvedEnv,
+    login_install_script,
+    node_prepare_script,
+    parse_preflight,
+    parse_seconds,
+    preflight_script,
+)
 
 JOB_NAME_PREFIX = "sc-"
 # Also match jobs created with the old prefix
@@ -33,6 +45,21 @@ def run_command(command):
 def run_remote(command, host="gdk"):
     """Run a command via SSH on the given host."""
     return run_command(f"ssh {host} '{command}'")
+
+
+def run_remote_script(script: str, host: str = "gdk") -> subprocess.CompletedProcess:
+    """Run a bash script on *host* (``ssh host bash -s``, script on stdin).
+
+    Unlike :func:`run_remote`, nothing is wrapped in quotes, so arguments
+    quoted with :func:`shlex.quote` inside the script arrive intact.
+    """
+    return subprocess.run(
+        ["ssh", host, "bash", "-s"],
+        input=script,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
 
 
 def check_remote_directory(directory, host="gdk"):
@@ -80,13 +107,14 @@ def derive_job_name(directory=None):
     return f"{JOB_NAME_PREFIX}{datetime.now().strftime('%Y%m%d-%H%M%S')}"
 
 
-def build_sbatch_command(params):
-    """Build sbatch command from a parameter dict.
+def build_sbatch_args(params) -> List[str]:
+    """Build the sbatch argument list from a parameter dict.
 
     The dict may contain keys matching sbatch long-option names (underscores OK).
     Sets --chdir to the resolved directory if provided. Derives the job name from
     the directory basename (or a timestamp if no directory) unless an explicit
-    job_name is provided.
+    job_name is provided. ``comment`` overrides the default ``--comment`` tag
+    (it carries the environment to activate, see :mod:`slurm_code.activation`).
     """
     cmd_parts = ["sbatch"]
 
@@ -97,7 +125,7 @@ def build_sbatch_command(params):
     job_name = params.get("job_name") or derive_job_name(directory)
     cmd_parts.append(f"--job-name={job_name}")
     # Tag the job so the shell env hook recognises it even with a custom name
-    cmd_parts.append(f"--comment={JOB_COMMENT}")
+    cmd_parts.append(f"--comment={params.get('comment') or JOB_COMMENT}")
 
     option_map = {
         "account": "--account",
@@ -133,8 +161,13 @@ def build_sbatch_command(params):
         if params.get(key):
             cmd_parts.append(flag)
 
-    cmd_parts.append('--wrap="sleep 6d"')
-    return " ".join(cmd_parts)
+    cmd_parts.append("--wrap=sleep 6d")
+    return cmd_parts
+
+
+def build_sbatch_command(params) -> str:
+    """The sbatch command line for *params*, quoted for a POSIX shell."""
+    return shlex.join(build_sbatch_args(params))
 
 
 def expand_node_list(nodelist):
@@ -186,17 +219,24 @@ def expand_node_list(nodelist):
     return nodes
 
 
-PIXI_ENV_SCRIPT = ".slurm-code-pixi-env.sh"
 HOOK_SCRIPT = ".slurm-code-hook.sh"  # static env hook in ~, sourced from ~/.bashrc
 HOOK_BASHRC_LINE = f"[ -f ~/{HOOK_SCRIPT} ] && . ~/{HOOK_SCRIPT}"
-PIXI_BASHRC_LINE = f"[ -f {PIXI_ENV_SCRIPT} ] && source {PIXI_ENV_SCRIPT}"
+BASHRC_MARKER = "# Added by slurm-code for environment activation"
 JOB_COMMENT = "slurm-code"  # sbatch --comment tag identifying slurm-code jobs
 
 # Files written by slurm-code <= 0.1.32; removed by setup_env_hook().
 LEGACY_SLURM_ENV_SCRIPT = ".slurm-code-slurm-env.sh"
 LEGACY_LOADER_SCRIPT = ".slurm-code-env.sh"
+LEGACY_PIXI_ENV_SCRIPT = ".slurm-code-pixi-env.sh"
+# Sources the file from *any* directory a shell starts in -- unsafe.
+LEGACY_PIXI_BASHRC_LINE = (
+    f"[ -f {LEGACY_PIXI_ENV_SCRIPT} ] && source {LEGACY_PIXI_ENV_SCRIPT}"
+)
 
 _HOOK_EOF = "SLURM_CODE_HOOK_EOF"
+
+
+_HOOK_VERSION_RE = re.compile(r"^# slurm-code-hook-version: (\d+)$", re.MULTILINE)
 
 
 def load_env_hook() -> str:
@@ -208,6 +248,21 @@ def load_env_hook() -> str:
     )
 
 
+def hook_version(text: str) -> int:
+    """The ``slurm-code-hook-version`` stamped in a hook script (0 if none)."""
+    match = _HOOK_VERSION_RE.search(text)
+    return int(match.group(1)) if match else 0
+
+
+@dataclass
+class HookSetup:
+    """Outcome of :func:`setup_env_hook`."""
+
+    ok: bool
+    legacy_pixi_removed: bool = False  # DIRECTORY had an old .slurm-code-pixi-env.sh
+    newer_kept: bool = False  # a newer hook was installed; left in place
+
+
 def build_env_hook_setup_script(directory: Optional[str] = None) -> str:
     """Build the remote bash script that installs the hook and removes legacy files.
 
@@ -217,16 +272,27 @@ def build_env_hook_setup_script(directory: Optional[str] = None) -> str:
        shell starting concurrently never sources a half-written file.
     2. Removes the legacy loader ``~/.slurm-code-env.sh`` and the per-project
        ``.slurm-code-slurm-env.sh`` file it points to.
-    3. Removes ``<directory>/.slurm-code-slurm-env.sh`` if *directory* is given.
+    3. Removes ``<directory>/.slurm-code-slurm-env.sh`` and
+       ``<directory>/.slurm-code-pixi-env.sh`` if *directory* is given
+       (prints ``SC:legacy_pixi=1`` if the latter existed).
+
+    A hook with a higher ``slurm-code-hook-version`` (installed by a newer
+    slurm-code) is never replaced; the script then prints ``SC:newer=1``.
     """
     hook = load_env_hook()
     if _HOOK_EOF in hook:
         raise ValueError("Hook script must not contain the heredoc delimiter")
     if not hook.endswith("\n"):
         hook += "\n"
+    version = hook_version(hook)
     lines = [
         "set -u",
         "umask 022",
+        f"cur=$(sed -n 's/^# slurm-code-hook-version: \\([0-9][0-9]*\\)$/\\1/p' "
+        f"\"$HOME/{HOOK_SCRIPT}\" 2>/dev/null | head -n 1)",
+        f"if [ \"${{cur:-0}}\" -gt {version} ]; then",
+        "    echo SC:newer=1",
+        "else",
         f"tmp=\"$HOME/{HOOK_SCRIPT}.tmp.$$\"",
         f"if cat > \"$tmp\" <<'{_HOOK_EOF}'",
         hook + _HOOK_EOF,
@@ -235,6 +301,7 @@ def build_env_hook_setup_script(directory: Optional[str] = None) -> str:
         "else",
         "    rm -f \"$tmp\"",
         "    exit 1",
+        "fi",
         "fi",
         f"loader=\"$HOME/{LEGACY_LOADER_SCRIPT}\"",
         "if [ -f \"$loader\" ]; then",
@@ -245,111 +312,164 @@ def build_env_hook_setup_script(directory: Optional[str] = None) -> str:
         "fi",
     ]
     if directory:
-        lines.append(
-            f"rm -f -- {shlex.quote(directory.rstrip('/') + '/' + LEGACY_SLURM_ENV_SCRIPT)}"
-        )
+        base = directory.rstrip("/") + "/"
+        pixi_file = shlex.quote(base + LEGACY_PIXI_ENV_SCRIPT)
+        lines += [
+            f"rm -f -- {shlex.quote(base + LEGACY_SLURM_ENV_SCRIPT)}",
+            f"if [ -f {pixi_file} ]; then rm -f -- {pixi_file} && echo SC:legacy_pixi=1; fi",
+        ]
     lines.append("exit 0")
     return "\n".join(lines) + "\n"
 
 
-def setup_env_hook(directory: Optional[str] = None, host: str = "gdk") -> bool:
-    """Install the static SLURM env hook on the remote and remove legacy env files.
+def setup_env_hook(directory: Optional[str] = None, host: str = "gdk") -> HookSetup:
+    """Install the static env hook on the remote and remove legacy env files.
 
     The hook (``~/.slurm-code-hook.sh``) looks up the slurm-code job running
-    on the current node each time an interactive shell starts, so no
-    job-specific state is ever written to disk. It is identical for every
-    job; rewriting it on each submit/reconnect just keeps it up to date.
-
-    Returns True on success, False on failure.
+    on the current node each time an interactive shell starts (SLURM
+    variables and environment activation), so no job-specific state is ever
+    written to disk. It is identical for every job; rewriting it on each
+    submit/reconnect just keeps it up to date.
     """
-    result = subprocess.run(
-        ["ssh", host, "bash", "-s"],
-        input=build_env_hook_setup_script(directory),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
+    result = run_remote_script(build_env_hook_setup_script(directory), host)
+    out = result.stdout.splitlines()
+    return HookSetup(
+        ok=result.returncode == 0,
+        legacy_pixi_removed="SC:legacy_pixi=1" in out,
+        newer_kept="SC:newer=1" in out,
     )
-    return result.returncode == 0
 
 
-def setup_pixi_env(node, directory, host="gdk"):
-    """Set up pixi environment activation for a project directory.
+def run_preflight(
+    spec: EnvSpec, directory: str, host: str = "gdk", conda_exe: Optional[str] = None
+) -> ResolvedEnv:
+    """Check the requested environment on the login node, before ``sbatch``.
 
-    Runs ``pixi shell-hook`` on the login host (which shares the home
-    filesystem with compute nodes) and writes the output to
-    ``<directory>/.slurm-code-pixi-env.sh``.
-
-    Returns True on success, False on failure.
+    Changes nothing on the cluster. Raises EnvError with a user-facing
+    message if the environment cannot be used.
     """
-    # Run pixi shell-hook on the login host — pixi is installed there and
-    # the home filesystem is shared with compute nodes.
-    # Use the default pixi install path since non-interactive SSH sessions
-    # may not have ~/.pixi/bin on PATH.
+    result = run_remote_script(preflight_script(spec, directory, conda_exe), host)
+    if result.returncode != 0:
+        msg = result.stderr.strip() or f"checking the {spec.describe()} failed"
+        raise EnvError(msg)
+    return parse_preflight(spec, directory, result.stdout)
+
+
+def install_env_on_login(resolved: ResolvedEnv, host: str = "gdk") -> Optional[str]:
+    """Install a pixi environment on the login node (no-op for conda/uv).
+
+    Returns None on success, else the tail of pixi's error output.
+    """
+    if resolved.spec.kind != "pixi":
+        return None
+    result = run_remote_script(login_install_script(resolved), host)
+    if result.returncode == 0:
+        return None
+    lines = result.stderr.strip().splitlines()
+    return "\n".join(lines[-15:]) or "pixi install failed"
+
+
+def prepare_env_on_node(resolved: ResolvedEnv, node: str) -> Optional[int]:
+    """Install (pixi) and warm up the environment on the allocated node.
+
+    Returns the seconds it took. Raises EnvError on failure.
+    """
+    result = run_remote_script(node_prepare_script(resolved), node)
+    if result.returncode != 0:
+        msg = result.stderr.strip().splitlines()
+        raise EnvError("\n".join(msg[-15:]) or f"preparing the {resolved.spec.describe()} failed")
+    return parse_seconds(result.stdout)
+
+
+def get_job_comment(jobid: str, host: str = "gdk") -> str:
+    """The comment of a job ('' if unknown)."""
+    result = run_remote_script(f"squeue -h -j {shlex.quote(str(jobid))} -o %k\n", host)
+    comment = result.stdout.strip() if result.returncode == 0 else ""
+    return "" if comment == "(null)" else comment
+
+
+def set_job_comment(jobid: str, comment: str, host: str = "gdk") -> None:
+    """Replace a running job's comment (allowed for the job's owner)."""
+    script = shlex.join(["scontrol", "update", f"JobId={jobid}", f"Comment={comment}"]) + "\n"
+    result = run_remote_script(script, host)
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"Could not update the comment of job {jobid}: "
+            f"{result.stderr.strip() or result.stdout.strip()}"
+        )
+
+
+def cancel_job(jobid: str, host: str = "gdk") -> None:
+    """Cancel one job."""
+    run_remote_script(f"scancel {shlex.quote(str(jobid))}\n", host)
+
+
+# ---------------------------------------------------------------------------
+# ~/.bashrc on the cluster
+# ---------------------------------------------------------------------------
+
+def read_remote_bashrc(host: str = "gdk") -> bytes:
+    """Content of ~/.bashrc on the remote (b'' if it does not exist)."""
     result = subprocess.run(
-        f"ssh {host} 'cd {directory} && $HOME/.pixi/bin/pixi shell-hook --shell bash'",
-        shell=True,
+        ["ssh", host, "cat ~/.bashrc 2>/dev/null || true"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
     )
     if result.returncode != 0:
-        return False
+        raise RuntimeError(f"Could not read ~/.bashrc on {host}")
+    return result.stdout
 
-    hook_script = result.stdout.strip()
-    if not hook_script:
-        return False
 
-    # Write the activation script into the project directory
-    script_path = f"{directory}/{PIXI_ENV_SCRIPT}"
-    write_cmd = f"ssh {host} 'cat > {script_path}'"
-    write_result = subprocess.run(
-        write_cmd,
-        shell=True,
-        input=hook_script + "\n",
+def has_hook_line(bashrc: bytes) -> bool:
+    """Whether ~/.bashrc already mentions the env hook (also if commented out,
+    which is taken as the user's choice)."""
+    return HOOK_SCRIPT.encode() in bashrc
+
+
+def remove_legacy_pixi_lines(bashrc: bytes) -> Tuple[bytes, int]:
+    """Remove the unsafe relative pixi line(s) written by slurm-code <= 0.1.32.
+
+    Only lines that are exactly that line (ignoring surrounding whitespace)
+    are removed; commented-out copies are left alone. The "Added by
+    slurm-code" marker comment above it is removed too when nothing from
+    slurm-code follows it any more. Returns (new content, number removed).
+    """
+    target = LEGACY_PIXI_BASHRC_LINE.encode()
+    marker = BASHRC_MARKER.encode()
+    lines = bashrc.splitlines(keepends=True)
+    kept = [ln for ln in lines if ln.strip() != target]
+    removed = len(lines) - len(kept)
+    if not removed:
+        return bashrc, 0
+    result = []
+    for i, ln in enumerate(kept):
+        if ln.strip() == marker:
+            nxt = kept[i + 1] if i + 1 < len(kept) else b""
+            if b".slurm-code-" not in nxt:
+                continue
+        result.append(ln)
+    return b"".join(result), removed
+
+
+def write_remote_bashrc(content: bytes, host: str = "gdk") -> None:
+    """Replace ~/.bashrc on the remote, keeping a backup.
+
+    Writes through a symlinked ~/.bashrc (``cat >``, not ``mv``/``sed -i``).
+    """
+    subprocess.run(
+        ["ssh", host, "cp -p ~/.bashrc ~/.bashrc.slurm-code.bak && cat > ~/.bashrc"],
+        input=content,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        check=True,
     )
-    return write_result.returncode == 0
-
-
-def missing_bashrc_lines(host="gdk", include_pixi=False):
-    """Return the slurm-code lines that are missing from ~/.bashrc on the remote.
-
-    Always checks for the SLURM env hook line; checks for the pixi line only
-    if *include_pixi* is true. Lines are returned in the order they should be
-    appended.
-    """
-    wanted = [(HOOK_SCRIPT, HOOK_BASHRC_LINE)]
-    if include_pixi:
-        wanted.append((PIXI_ENV_SCRIPT, PIXI_BASHRC_LINE))
-    missing = []
-    for marker, line in wanted:
-        result = subprocess.run(
-            f"ssh {host} 'grep -qF {marker} ~/.bashrc'",
-            shell=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        if result.returncode != 0:
-            missing.append(line)
-    return missing
 
 
 def add_bashrc_lines(lines, host="gdk"):
-    """Append the given slurm-code lines to ~/.bashrc on the remote.
-
-    The env hook line sources ``~/.slurm-code-hook.sh`` (SLURM variables in
-    every interactive shell on a job node). The pixi line uses a relative
-    path so it only activates when the shell starts in the project directory.
-    """
-    snippet = "\n# Added by slurm-code for environment activation\n" + "".join(
-        f"{line}\n" for line in lines
-    )
-    cmd = f"ssh {host} 'cat >> ~/.bashrc'"
+    """Append the given slurm-code lines to ~/.bashrc on the remote."""
+    snippet = f"\n{BASHRC_MARKER}\n" + "".join(f"{line}\n" for line in lines)
     subprocess.run(
-        cmd,
-        shell=True,
+        ["ssh", host, "cat >> ~/.bashrc"],
         input=snippet,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -358,17 +478,19 @@ def add_bashrc_lines(lines, host="gdk"):
     )
 
 
-def submit_and_wait_for_job(sbatch_cmd, host="gdk", pixi_dir=None):
+def submit_and_wait_for_job(sbatch_args, host="gdk") -> Tuple[str, str]:
     """Submit a SLURM job and wait for it to start running.
 
-    If *pixi_dir* is given, sets up pixi environment activation on the
-    allocated node after SSH connectivity is confirmed.
-
-    Returns the first allocated node name.
-    Raises RuntimeError if no nodes are found.
+    *sbatch_args* is the argument list from :func:`build_sbatch_args`.
+    Returns ``(jobid, first allocated node)``.
+    Raises RuntimeError if submission fails or no nodes are found.
     """
-    output = run_remote(sbatch_cmd, host)
-    jobid = output.split()[-1]
+    result = run_remote_script(shlex.join(sbatch_args) + "\n", host)
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"sbatch failed: {result.stderr.strip() or result.stdout.strip()}"
+        )
+    jobid = result.stdout.split()[-1]
     print(f"Slurm job id: {jobid}")
 
     is_running = ""
@@ -406,15 +528,7 @@ def submit_and_wait_for_job(sbatch_cmd, host="gdk", pixi_dir=None):
             break
         time.sleep(5)
 
-    if pixi_dir:
-        print(f"Setting up pixi environment from {pixi_dir}...")
-        if not setup_pixi_env(node, pixi_dir, host):
-            print(
-                "Warning: Failed to set up pixi environment. "
-                "Check that pixi is installed and the directory contains a pixi project."
-            )
-
-    return node
+    return jobid, node
 
 
 def clear_host_key(node):

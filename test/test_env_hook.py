@@ -107,7 +107,8 @@ class Cluster:
         # macOS has no `timeout`; emulate it (alarm survives exec).
         _write_exe(
             self.bin / "timeout",
-            "#!/usr/bin/perl\nmy $t = shift; alarm $t; exec @ARGV or exit 127;\n",
+            "#!/usr/bin/perl\nmy @a = @ARGV; shift @a if $a[0] eq '--foreground';\n"
+            "my $t = shift @a; alarm $t; exec @a or exit 127;\n",
         )
 
     def add_job(self, jobid: str, workdir: str, name: Optional[str] = None,

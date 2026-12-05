@@ -18,7 +18,9 @@ VALID_PROFILE_KEYS = frozenset(
         "nodes",
         "oom_kill_step",
         "partition",
-        "pixi",
+        "pixi",  # legacy, same as env = pixi
+        "env",  # pixi[:NAME] | conda:NAME_OR_PREFIX | uv[:PATH]
+        "conda_exe",
         "requeue",
         "thread_spec",
         "walltime",

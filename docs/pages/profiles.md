@@ -51,7 +51,9 @@ Profile keys use the same names as the CLI options (with underscores instead of 
 |-----|---------------------|
 | `account` | `--account` |
 | `cpus_per_task` | `--cpus-per-task` |
+| `conda_exe` | `--conda-exe` |
 | `cpus_per_gpu` | `--cpus-per-gpu` |
+| `env` | `--pixi`, `--pixi-env`, `--conda`, `--uv`, `--venv` (see below) |
 | `error` | `--error` |
 | `exclude` | `--exclude` |
 | `job_name` | `--job-name` |
@@ -71,6 +73,31 @@ Profile keys use the same names as the CLI options (with underscores instead of 
 | `walltime` | `--walltime` |
 
 Boolean keys (`no_requeue`, `requeue`, `use_min_nodes`) accept `true`/`false`, `yes`/`no`, or `1`/`0`.
+
+### Environment
+
+`env` selects the [environment activated in terminals](submit.md#environment-activation):
+
+| Value | Same as |
+|-------|---------|
+| `env = pixi` | `--pixi` |
+| `env = pixi:cuda` | `--pixi-env cuda` |
+| `env = conda:myenv` | `--conda myenv` (a name or a prefix path) |
+| `env = uv` | `--uv` |
+| `env = uv:envs/gpu` | `--venv envs/gpu` |
+| `env = none` | `--no-env` |
+
+```ini
+[gpu]
+partition = gpu
+env = pixi:cuda
+
+[analysis]
+env = conda:analysis
+conda_exe = /faststorage/project/me/miniforge3/bin/conda
+```
+
+An environment option on the command line replaces the profile's `env`, and `--no-env` removes it. The older key `pixi = true` still works and means `env = pixi`; a profile (including `[DEFAULT]`) must not set both `pixi` and `env`.
 
 ## Precedence
 
