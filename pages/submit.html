@@ -547,6 +547,7 @@ Note
 <p>Only terminals are activated. The VSCode Python extension, Jupyter kernels and tasks choose their interpreter themselves: select the environment’s Python in VSCode (for pixi it is in <code>.pixi/envs/&lt;env&gt;/bin/python</code>). To avoid the Python extension activating another environment in the same terminals, set <code>"python.terminal.activateEnvironment": false</code> in VSCode’s settings.</p>
 </div>
 </div>
+<p>If the project’s <code>.vscode/settings.json</code> sets <code>python.defaultInterpreterPath</code>, <code>submit</code> and <code>reconnect</code> check it on the cluster and print a warning if that interpreter does not exist (VSCode would otherwise say “An invalid Python interpreter is selected”), or a note if it is outside the environment terminals will activate. slurm-code only reads the file; it never changes it. Bare commands such as <code>"python"</code> and paths using <code>${env:...}</code> are not checked.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -607,6 +608,7 @@ Warning
 <ol type="1">
 <li>The remote directory is verified on the host (if specified)</li>
 <li>If an environment is chosen (<code>--pixi</code>, <code>--conda</code>, <code>--uv</code> or the profile’s <code>env</code>), it is checked on the login node (and a pixi environment installed there)</li>
+<li>The project’s <code>.vscode/settings.json</code> interpreter setting is checked (warning only)</li>
 <li>An <code>sbatch</code> command is built from CLI flags, profile values, and defaults, and the job is submitted via SSH</li>
 <li>slurm-code polls <code>squeue</code> until the job enters RUNNING state</li>
 <li>SSH connectivity to the allocated node is verified</li>
