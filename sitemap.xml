@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://munch-group.github.io/slurm-code/pages/getting-started.html</loc>
-    <lastmod>2026-12-05T12:39:03.949Z</lastmod>
-  </url>
-  <url>
-    <loc>https://munch-group.github.io/slurm-code/pages/managing-jobs.html</loc>
-    <lastmod>2026-12-05T12:39:03.949Z</lastmod>
-  </url>
-  <url>
-    <loc>https://munch-group.github.io/slurm-code/pages/submit.html</loc>
-    <lastmod>2026-12-05T12:39:03.949Z</lastmod>
-  </url>
-  <url>
     <loc>https://munch-group.github.io/slurm-code/pages/jobs.html</loc>
-    <lastmod>2026-12-05T12:39:03.949Z</lastmod>
+    <lastmod>2026-12-05T12:54:43.329Z</lastmod>
+  </url>
+  <url>
+    <loc>https://munch-group.github.io/slurm-code/pages/getting-started.html</loc>
+    <lastmod>2026-12-05T12:54:43.329Z</lastmod>
   </url>
   <url>
     <loc>https://munch-group.github.io/slurm-code/pages/reconnect.html</loc>
-    <lastmod>2026-12-05T12:39:03.949Z</lastmod>
-  </url>
-  <url>
-    <loc>https://munch-group.github.io/slurm-code/pages/cancel.html</loc>
-    <lastmod>2026-12-05T12:39:03.948Z</lastmod>
+    <lastmod>2026-12-05T12:54:43.329Z</lastmod>
   </url>
   <url>
     <loc>https://munch-group.github.io/slurm-code/pages/profiles.html</loc>
-    <lastmod>2026-12-05T12:39:03.949Z</lastmod>
+    <lastmod>2026-12-05T12:54:43.329Z</lastmod>
+  </url>
+  <url>
+    <loc>https://munch-group.github.io/slurm-code/pages/managing-jobs.html</loc>
+    <lastmod>2026-12-05T12:54:43.329Z</lastmod>
+  </url>
+  <url>
+    <loc>https://munch-group.github.io/slurm-code/pages/submit.html</loc>
+    <lastmod>2026-12-05T12:54:43.329Z</lastmod>
+  </url>
+  <url>
+    <loc>https://munch-group.github.io/slurm-code/pages/cancel.html</loc>
+    <lastmod>2026-12-05T12:54:43.328Z</lastmod>
   </url>
 </urlset>
