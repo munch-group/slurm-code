@@ -531,6 +531,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>If the same environment is already active (for example in a nested shell), it is not activated again. A <em>different</em> active environment, such as conda’s <code>base</code>, does not prevent activation; the job’s environment is activated on top, as typing the command would do.</li>
 <li>Activation is limited to 10 s (pixi) or 30 s (conda) and can be interrupted with Ctrl-C. If it takes longer than 2 s, or fails, a one-line message says so.</li>
 <li>Commands run as <code>bash -ic '...'</code> show no prompt and are not activated.</li>
+<li>The hook does nothing in a shell started by <code>pixi shell</code>: pixi activates its own environment and warns (“Did not detect successful shell initialization within 3 second(s)”) if the prompt takes longer than 3 s to appear. Such a shell keeps the <code>VS_SLURM_*</code> variables of the terminal it was started from.</li>
 <li>Set <code>SLURM_CODE_NO_ACTIVATE=1</code> to turn off activation, keeping the <code>VS_SLURM_*</code> variables.</li>
 <li>Use <code>slurm-code reconnect DIRECTORY --pixi</code> (or <code>--conda</code>, <code>--uv</code>, <code>--no-env</code>) to set or change the environment of a running job. This applies to terminals opened afterwards.</li>
 </ul>
