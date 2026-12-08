@@ -378,6 +378,57 @@ def test_inside_job_step_untouched(bash, cluster, proj):
     assert cluster.calls() == []
 
 
+def _fake_parent(tmp: Path, *argv: str) -> Dict[str, str]:
+    """Env making the hook see *argv* as its parent's /proc cmdline (the
+    bash under test is a direct child of this Python process)."""
+    proc = tmp / "proc"
+    d = proc / str(os.getpid())
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "cmdline").write_bytes(b"".join(a.encode() + b"\0" for a in argv))
+    return {"_SLURM_CODE_PROC": str(proc)}
+
+
+@pytest.mark.parametrize("argv", [
+    ("pixi", "shell"),
+    ("/home/user/.pixi/bin/pixi", "shell", "-e", "cuda"),
+    ("pixi", "s"),
+    ("pixi", "-v", "--color", "always", "shell"),
+    ("pixi", "--color=never", "-q", "shell", "--manifest-path", "/x/pixi.toml"),
+])
+def test_pixi_shell_child_skips_hook(bash, cluster, proj, tmp_path, argv):
+    # `pixi shell` waits only 3 s for the prompt: no squeue/scontrol, and the
+    # VS_SLURM_* inherited from the parent shell are kept as they are.
+    cluster.add_job("201", str(proj))
+    env = _fake_parent(tmp_path, *argv)
+    env["VS_SLURM_JOB_ID"] = "201"
+    r = cluster.run(bash, proj, env=env)
+    r.assert_clean()
+    assert r.vars == {"VS_SLURM_JOB_ID": "201"}
+    assert cluster.calls() == []
+
+
+@pytest.mark.parametrize("argv", [
+    ("pixi", "run", "bash", "-i"),
+    ("pixi", "--color", "shell", "run", "bash"),  # "shell" is --color's value
+    ("pixi-shell",),
+    ("python", "shell"),
+    ("/usr/bin/bash", "-i"),
+    (),
+])
+def test_other_parents_run_hook(bash, cluster, proj, tmp_path, argv):
+    cluster.add_job("201", str(proj))
+    r = cluster.run(bash, proj, env=_fake_parent(tmp_path, *argv))
+    r.assert_clean()
+    assert r.vars["VS_SLURM_JOB_ID"] == "201"
+
+
+def test_missing_proc_runs_hook(bash, cluster, proj, tmp_path):
+    cluster.add_job("201", str(proj))
+    r = cluster.run(bash, proj, env={"_SLURM_CODE_PROC": str(tmp_path / "noproc")})
+    r.assert_clean()
+    assert r.vars["VS_SLURM_JOB_ID"] == "201"
+
+
 def test_stale_inherited_vars_are_replaced(bash, cluster, proj):
     cluster.add_job("201", str(proj))
     r = cluster.run(bash, proj, env={"VS_SLURM_JOB_ID": "old", "VS_SLURM_NTASKS": "99",

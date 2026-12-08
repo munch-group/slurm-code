@@ -367,6 +367,18 @@ def test_opt_out(bash, cluster, proj, env):
     assert r["VS_SLURM_JOB_ID"] == "301" and r["CONDA_PREFIX"] == ""
 
 
+@pytest.mark.parametrize("kind", ["pixi", "conda", "uv"])
+def test_not_in_pixi_shell(bash, cluster, proj, env, kind):
+    # `pixi shell` activates its own environment and wants the prompt fast.
+    from test_env_hook import _fake_parent
+    cluster.add_job("301", str(proj), comment=getattr(env, kind)())
+    r = run(cluster, bash, proj, env=_fake_parent(cluster.tmp, "pixi", "shell"))
+    assert r["PC_AFTER_RC"] == "" and r["PROMPT_COMMAND"] == ""
+    assert r["CONDA_PREFIX"] == "" and r["VIRTUAL_ENV"] == ""
+    assert env.pixi_calls() == [] and env.conda_calls() == []
+    assert cluster.calls() == []
+
+
 def test_vscode_environment_resolution(bash, cluster, proj, env):
     cluster.add_job("301", str(proj), comment=env.pixi())
     r = run(cluster, bash, proj, env={"VSCODE_RESOLVING_ENVIRONMENT": "1"})
