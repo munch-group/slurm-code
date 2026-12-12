@@ -20,8 +20,8 @@ from __future__ import annotations
 
 import json
 import shlex
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Dict, List, Mapping, Optional, Tuple
 
 KINDS = ("pixi", "conda", "uv")
 COMMENT_TAG = "slurm-code"
@@ -49,7 +49,7 @@ class EnvSpec:
     """
 
     kind: str
-    name: Optional[str] = None
+    name: str | None = None
 
     def describe(self) -> str:
         if self.kind == "pixi":
@@ -64,14 +64,14 @@ class ResolvedEnv:
     """An environment resolved on the cluster, ready to be put in a comment."""
 
     spec: EnvSpec
-    fields: Dict[str, str] = field(default_factory=dict)
+    fields: dict[str, str] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
 # Choosing the environment (CLI flags and profile)
 # ---------------------------------------------------------------------------
 
-def parse_env_value(value: str) -> Optional[EnvSpec]:
+def parse_env_value(value: str) -> EnvSpec | None:
     """Parse a profile ``env`` value: ``pixi[:NAME]``, ``conda:NAME``, ``uv[:PATH]``.
 
     ``none``/``false``/``no``/empty mean no environment.
@@ -94,20 +94,20 @@ def parse_env_value(value: str) -> Optional[EnvSpec]:
 def select_env_spec(
     *,
     pixi: bool = False,
-    pixi_env: Optional[str] = None,
-    conda: Optional[str] = None,
+    pixi_env: str | None = None,
+    conda: str | None = None,
     uv: bool = False,
-    venv: Optional[str] = None,
+    venv: str | None = None,
     no_env: bool = False,
-    profile: Optional[Mapping[str, str]] = None,
-) -> Optional[EnvSpec]:
+    profile: Mapping[str, str] | None = None,
+) -> EnvSpec | None:
     """Combine CLI options and profile values into one EnvSpec (or None).
 
     CLI options win over the profile; ``--no-env`` drops a profile's env.
     The legacy profile key ``pixi = true`` means ``env = pixi``; setting both
     ``pixi`` and ``env`` is an error.
     """
-    chosen: List[EnvSpec] = []
+    chosen: list[EnvSpec] = []
     if pixi or pixi_env:
         chosen.append(EnvSpec("pixi", pixi_env or None))
     if conda:
@@ -151,7 +151,7 @@ def _check_value(key: str, value: str) -> None:
         )
 
 
-def build_comment(resolved: Optional[ResolvedEnv]) -> str:
+def build_comment(resolved: ResolvedEnv | None) -> str:
     """Build the sbatch ``--comment`` value tagging a slurm-code job."""
     if resolved is None:
         return COMMENT_TAG
@@ -170,11 +170,11 @@ def build_comment(resolved: Optional[ResolvedEnv]) -> str:
     return comment
 
 
-def parse_comment(comment: str) -> Dict[str, str]:
+def parse_comment(comment: str) -> dict[str, str]:
     """Parse a job comment into its fields ({} if it is not a slurm-code env comment)."""
     if not comment.startswith(COMMENT_TAG + ";"):
         return {}
-    fields: Dict[str, str] = {}
+    fields: dict[str, str] = {}
     for part in comment[len(COMMENT_TAG) + 1:].split(";"):
         key, sep, value = part.partition("=")
         if sep:
@@ -182,7 +182,7 @@ def parse_comment(comment: str) -> Dict[str, str]:
     return fields
 
 
-def describe_comment(comment: str) -> Optional[str]:
+def describe_comment(comment: str) -> str | None:
     """Human-readable description of the environment in a comment, if any."""
     fields = parse_comment(comment)
     kind = fields.get("env")
@@ -199,7 +199,7 @@ def describe_comment(comment: str) -> Optional[str]:
 # Remote scripts
 # ---------------------------------------------------------------------------
 
-def _q(value: Optional[str]) -> str:
+def _q(value: str | None) -> str:
     return shlex.quote(value or "")
 
 
@@ -207,7 +207,7 @@ def _fail(msg_expr: str) -> str:
     return f'{{ printf "%s\\n" {msg_expr} >&2; exit 3; }}'
 
 
-def preflight_script(spec: EnvSpec, directory: str, conda_exe: Optional[str] = None) -> str:
+def preflight_script(spec: EnvSpec, directory: str, conda_exe: str | None = None) -> str:
     """Bash script run on the login node before ``sbatch``.
 
     Checks that the environment exists (without changing anything) and
@@ -284,9 +284,9 @@ def preflight_script(spec: EnvSpec, directory: str, conda_exe: Optional[str] = N
     raise ValueError(f"unknown environment kind {spec.kind!r}")
 
 
-def _parse_output(stdout: str) -> Tuple[Dict[str, str], str]:
-    values: Dict[str, str] = {}
-    json_lines: List[str] = []
+def _parse_output(stdout: str) -> tuple[dict[str, str], str]:
+    values: dict[str, str] = {}
+    json_lines: list[str] = []
     in_json = False
     for line in stdout.splitlines():
         if line == "SC:json-begin":
@@ -418,7 +418,7 @@ def node_prepare_script(resolved: ResolvedEnv) -> str:
     return "\n".join(lines) + "\n"
 
 
-def parse_seconds(stdout: str) -> Optional[int]:
+def parse_seconds(stdout: str) -> int | None:
     """Seconds reported by :func:`node_prepare_script`, if any."""
     values, _ = _parse_output(stdout)
     try:

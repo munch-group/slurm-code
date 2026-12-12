@@ -14,7 +14,6 @@ import stat
 import subprocess
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import pytest
 
@@ -38,7 +37,7 @@ FIXTURE_EXPECTED = {
 }
 
 
-def _bash_candidates() -> List[str]:
+def _bash_candidates() -> list[str]:
     paths = ["/bin/bash", shutil.which("bash"), os.environ.get("SLURM_CODE_TEST_BASH")]
     seen, result = set(), []
     for p in paths:
@@ -111,7 +110,7 @@ class Cluster:
             "my $t = shift @a; alarm $t; exec @a or exit 127;\n",
         )
 
-    def add_job(self, jobid: str, workdir: str, name: Optional[str] = None,
+    def add_job(self, jobid: str, workdir: str, name: str | None = None,
                 comment: str = "slurm-code", **scontrol: str) -> None:
         name = name or f"sc-{os.path.basename(workdir.rstrip('/')) or 'root'}"
         with self.squeue_out.open("a") as f:
@@ -120,11 +119,11 @@ class Cluster:
             scontrol_line(jobid, JobName=name.replace(" ", "_"), WorkDir=workdir, **scontrol) + "\n"
         )
 
-    def calls(self) -> List[str]:
+    def calls(self) -> list[str]:
         return self.log.read_text().splitlines()
 
-    def run(self, bash: str, cwd: Path, pre: str = "", env: Optional[Dict[str, str]] = None,
-            interactive: bool = True, timeout: float = 30) -> "Result":
+    def run(self, bash: str, cwd: Path, pre: str = "", env: dict[str, str] | None = None,
+            interactive: bool = True, timeout: float = 30) -> Result:
         out = self.tmp / "hook.out"
         err = self.tmp / "hook.err"
         script = (
@@ -378,7 +377,7 @@ def test_inside_job_step_untouched(bash, cluster, proj):
     assert cluster.calls() == []
 
 
-def _fake_parent(tmp: Path, *argv: str) -> Dict[str, str]:
+def _fake_parent(tmp: Path, *argv: str) -> dict[str, str]:
     """Env making the hook see *argv* as its parent's /proc cmdline (the
     bash under test is a direct child of this Python process)."""
     proc = tmp / "proc"

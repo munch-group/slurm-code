@@ -149,18 +149,18 @@ def test_remove_legacy_pixi_line_keeps_other_slurm_code_lines():
     new, n = core.remove_legacy_pixi_lines(content)
     assert n == 1
     assert new == (
-        "# mine\nexport X=1\n\n# Added by slurm-code for environment activation\n"
-        "[ -f ~/.slurm-code-env.sh ] && source ~/.slurm-code-env.sh\n"
-        "alias ll='ls -l'\n"
-    ).encode()
+        b"# mine\nexport X=1\n\n# Added by slurm-code for environment activation\n"
+        b"[ -f ~/.slurm-code-env.sh ] && source ~/.slurm-code-env.sh\n"
+        b"alias ll='ls -l'\n"
+    )
 
 
 def test_remove_legacy_pixi_line_drops_orphaned_marker():
     content = (
-        "export X=1\n# Added by slurm-code for environment activation\n"
-        "   [ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh  \n"
-        "export Y=2\n"
-    ).encode()
+        b"export X=1\n# Added by slurm-code for environment activation\n"
+        b"   [ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh  \n"
+        b"export Y=2\n"
+    )
     new, n = core.remove_legacy_pixi_lines(content)
     assert n == 1
     assert new == b"export X=1\nexport Y=2\n"
@@ -168,9 +168,9 @@ def test_remove_legacy_pixi_line_drops_orphaned_marker():
 
 def test_remove_legacy_pixi_line_leaves_commented_and_unrelated():
     content = (
-        "# [ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh\n"
-        "[ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh || true\n"
-    ).encode()
+        b"# [ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh\n"
+        b"[ -f .slurm-code-pixi-env.sh ] && source .slurm-code-pixi-env.sh || true\n"
+    )
     new, n = core.remove_legacy_pixi_lines(content)
     assert n == 0 and new == content
 

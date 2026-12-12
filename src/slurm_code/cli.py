@@ -5,18 +5,18 @@ import sys
 
 import click
 
-from slurm_code.config import (
-    coerce_profile_value,
-    get_config_path,
-    get_profile,
-    load_config,
-)
 from slurm_code.activation import (
     EnvError,
     build_comment,
     describe_comment,
     parse_comment,
     select_env_spec,
+)
+from slurm_code.config import (
+    coerce_profile_value,
+    get_config_path,
+    get_profile,
+    load_config,
 )
 from slurm_code.core import (
     HOOK_BASHRC_LINE,

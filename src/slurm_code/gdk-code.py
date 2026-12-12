@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 
 import argparse
+import os
 import re
 import subprocess
-import time
-import os
 import sys
+import time
 
 USAGE = """
 Use like this:
