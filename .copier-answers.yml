@@ -1,0 +1,9 @@
+# Changes here will be overwritten by Copier; do not edit by hand.
+_commit: v1.0.0
+_src_path: gh:munch-group/munch-group-library
+author_email: kaspermunch@birc.au.dk
+author_name: Kasper Munch
+copyright_year: '2026'
+description: Command line tool for launching VS Code on a SLURM compute node
+package_name: slurm_code
+project_name: slurm-code

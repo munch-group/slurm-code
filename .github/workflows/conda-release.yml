@@ -9,55 +9,14 @@ on:
 
 jobs:
 
-  create_changelog_and_release_with_new_tag:
-
-    runs-on: ubuntu-latest
-    
-    permissions:
-        contents: write
-        pull-requests: write
-        repository-projects: write
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      # - name: Update CHANGELOG
-      #   id: changelog
-      #   uses: requarks/changelog-action@v1
-      #   with:
-      #     token: ${{ github.token }}
-      #     tag: ${{ github.ref_name }}
-      #     includeInvalidCommits: true
-      #     reverseOrder: true
-      #     useGitmojis: false
-      #     excludeTypes: build,docs,other,style
-
-      - name: Create Release
-        uses: ncipollo/release-action@v1.12.0
-        with:
-          allowUpdates: true
-          draft: false
-          makeLatest: true
-          name: ${{ github.ref_name }}
-          body: ${{ steps.changelog.outputs.changes }}
-          token: ${{ github.token }}
-
-      - name: Commit CHANGELOG.md
-        uses: stefanzweifel/git-auto-commit-action@v7
-        with:
-          branch: main
-          commit_message: 'docs: update CHANGELOG.md for ${{ github.ref_name }} [skip ci]'
-          file_pattern: CHANGELOG.md
-
-
   conda_deployment_with_new_tag:
 
-    name: Conda deployment of noarch package
+    # The package is noarch: python, so one build serves all platforms.
+    name: Conda deployment of package
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Conda environment creation and activation
         uses: conda-incubator/setup-miniconda@v4
         with:
@@ -66,10 +25,17 @@ jobs:
           auto-update-conda: false
           auto-activate-base: false
           show-channel-urls: true
-          # # ==============================================================================
-          # # Uncomment to produce multi-platform builds:
-          # python-version: ${{ matrix.python-version }} 
-          # # ==============================================================================
+
+
+      # - name: Install dependencies
+      #   run: |
+      #     pip install --upgrade pip
+      #     pip install -r requirements.txt
+
+      # - name: Test with pytest
+      #   run: |
+      #     pip install pytest
+      #     pytest test
 
       - name: Install conda-build into base
         shell: bash -l {0}
@@ -83,11 +49,4 @@ jobs:
           user: munch-group
           token: ${{ secrets.ANACONDA_TOKEN }}
           overwrite: true
-          # # ==============================================================================
-          # # Uncomment to produce multi-platform builds:
-          # conda_build_args: -c conda-forge -c munch-group
-          # platform_osx-arm64: true
-          # platform_linux-64: true
-          # platform_osx-64: true
-          # # ==============================================================================
 

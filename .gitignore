@@ -145,3 +145,7 @@ docs/_inv/
 
 .DS_Store
 
+
+# Claude Code: personal settings, and review-kit reports and their progress files
+.claude/settings.local.json
+.claude/review-reports/
