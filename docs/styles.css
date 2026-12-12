@@ -76,7 +76,8 @@ td:first-child a {
   text-align: center;
   padding: 100px 45px 45px 45px;
   width: 100%;
-  background-color: rgb(248, 249, 250);
+  /* theme-aware; equals rgb(248, 249, 250) in the light theme */
+  background-color: var(--bs-tertiary-bg);
 }
 
 .gallery a {

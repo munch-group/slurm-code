@@ -1,58 +1,38 @@
+# slurm-code
 
-# Template repository for a library project
+Command line tool for launching VS Code on a SLURM compute node
 
-## Initial set up
+Documentation: https://munch-group.org/slurm-code
 
-```bash
-pixi run init
-```
-
-## Get updates to upstream fork
-
-Add upstream if not already added
+## Installation
 
 ```bash
-git remote add upstream https://github.com/munch-group/munch-group-library.git
+pixi workspace channel add munch-group
+pixi add slurm-code
 ```
 
-Fetch upstream changes
+or `conda install -c munch-group slurm-code`, or
+`pip install slurm-code`.
+
+## Development
 
 ```bash
-git fetch upstream
+pixi install     # create the development environment
+pixi run test    # run the tests
+pixi run lint    # lint code and notebooks
+pixi run api     # build the API reference and the docs site
+pixi run bump    # bump the version (see pyproject.toml for options)
 ```
 
-Either rebase your changes on top of upstream (cleaner history)
+## Template
+
+This project was created from the
+[munch-group library template](https://github.com/munch-group/munch-group-library)
+with [Copier](https://copier.readthedocs.io). Template updates arrive as pull
+requests from the "Template update" workflow. To update by hand:
 
 ```bash
-git rebase upstream/main
+pixi exec copier update
 ```
 
-Or, merge upstream into your fork (preserves history)
-
-```bash
-git merge upstream/main
-```
-
-If you want to see what's changed upstream before applying:
-
-```bash
-git log HEAD..upstream/main
-```
-
-See the actual diff
-
-```bash
-git diff HEAD...upstream/main
-```
-
-Then push your updated fork:
-
-```bash
-git push origin main
-```
-
-If you rebased and need to force push
-    
-```bash
-git push origin main --force-with-lease
-```
+Do not edit `.copier-answers.yml` by hand.

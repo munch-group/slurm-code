@@ -19,10 +19,10 @@ NC='\033[0m' # No Color
 # Create lock directory
 mkdir -p "$LOCK_DIR"
 
-# Change to target directory
+# Change to target directory (options such as --help are handled further down)
 if [ -n "$1" ] && [ -d "$1" ]; then
     cd "$1"
-elif [ -n "$1" ]; then
+elif [ -n "$1" ] && [[ "$1" != -* ]]; then
     echo -e "${RED}Error:${NC} Directory '$1' does not exist"
     exit 1
 fi
@@ -88,9 +88,9 @@ show_usage() {
     echo ''
     echo '         "args": ["-c", "tmux-project"]'
     echo 'with'
-    echo '         "args": ["-c", "$PWD/.scripts/tmux-project"]'
-    echo 'if you want to add the script to your repository.
-
+    echo '         "args": ["-c", "$PWD/scripts/tmux-project.sh"]'
+    echo 'if you want to use the copy of the script in your repository.'
+    echo ''
     echo "Options:"
     echo "  directory    Target directory (default: current directory)"
     echo ""

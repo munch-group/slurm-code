@@ -37,7 +37,7 @@ interlinks:
     #   inv: objects-test.txt
 
 website:
-  title: "munch-group-library"
+  title: "slurm-code"
   page-navigation: true
   navbar:
     left:
@@ -47,7 +47,7 @@ website:
       #   text: Gallery
     right:
       - icon: github
-        href: https://github.com/munch-group/munch-group-library/
+        href: https://github.com/munch-group/slurm-code/
   sidebar:
     - id: pages
       title: Get Started
@@ -63,7 +63,13 @@ lightbox: true
 
 format:
   html:
-    theme: cosmo
+    # Light/dark themes: Quarto adds a toggle to the navbar automatically.
+    # The first theme listed is the default; respect-user-color-scheme makes
+    # the initial choice follow the reader's OS/browser preference instead.
+    theme:
+      light: cosmo
+      dark: [default, dark.scss]
+    respect-user-color-scheme: true
     css:
       - api/_styles-quartodoc.css
       - styles.css
@@ -72,11 +78,14 @@ format:
     # code-block-background: false
     # code-block-border-left: true    
     # highlight-style: arrow
-    mermaid:
-      theme: neutral 
+    # Leaving the mermaid theme unset lets Quarto style diagrams from the
+    # Bootstrap theme, so they follow the light/dark toggle. A fixed mermaid
+    # theme (e.g. neutral) stays the same in both modes.
+    # mermaid:
+    #   theme: neutral
 
 quartodoc:
-  package: munch-group-library
+  package: slurm_code
   style: pkgdown
   dir: api
   render_interlinks: true
@@ -90,13 +99,13 @@ quartodoc:
 
   sections:
     - title: Some section
-      package: munch_group_library.modulename
+      package: slurm_code.modulename
       desc: |
         Some description...
       contents:
         - functionname
     - title: Some other section
-      package: munch_group_library.modulename
+      package: slurm_code.modulename
       desc: |
         Some description...
       contents:

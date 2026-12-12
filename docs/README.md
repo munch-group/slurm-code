@@ -1,21 +1,18 @@
+# Documentation
 
+The site is built with Quarto, and the API reference with quartodoc:
 
-Install in to make module available
+    pixi run api     # generate the API reference and render the site into docs/_build
+    pixi run docs    # re-run the notebooks in docs/pages, updating their outputs
 
-    pip install .
+The API reference pages (`api/`), `objects.txt` and the cross-reference
+inventories (`_inv/`) are generated and not committed. Notebooks are not
+executed when the site is rendered: the site shows the outputs saved in them,
+so run `pixi run docs` after changing the code they use.
 
-First, build the reference for your own site, which includes an objects.json inventory:
+To preview while editing, run `pixi run api` once, then:
 
-    python -m quartodoc build
+    cd docs && pixi run quarto preview
 
-Second, retrieve the inventory files for any other sources:
-
-    python -m quartodoc interlinks
-
-Finally you should see the filter run when previewing your docs:
-
-    quarto preview
-
-Uninstall 
-
-    pip uninstall munch-group-library
+On every push to `main`, the "Render and Publish" workflow builds the site and
+publishes it to the `gh-pages` branch.
