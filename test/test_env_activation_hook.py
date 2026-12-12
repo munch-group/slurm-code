@@ -14,8 +14,8 @@ from typing import Dict, List, Optional
 
 import pytest
 
-from test_env_hook import BASHES, HOOK, Cluster
-from test_env_hook import _write_exe as _write_exe_flat
+from .test_env_hook import BASHES, HOOK, Cluster
+from .test_env_hook import _write_exe as _write_exe_flat
 
 
 def _write_exe(path: Path, content: str) -> None:
@@ -370,7 +370,7 @@ def test_opt_out(bash, cluster, proj, env):
 @pytest.mark.parametrize("kind", ["pixi", "conda", "uv"])
 def test_not_in_pixi_shell(bash, cluster, proj, env, kind):
     # `pixi shell` activates its own environment and wants the prompt fast.
-    from test_env_hook import _fake_parent
+    from .test_env_hook import _fake_parent
     cluster.add_job("301", str(proj), comment=getattr(env, kind)())
     r = run(cluster, bash, proj, env=_fake_parent(cluster.tmp, "pixi", "shell"))
     assert r["PC_AFTER_RC"] == "" and r["PROMPT_COMMAND"] == ""
