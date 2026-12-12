@@ -101,7 +101,7 @@ def proj(tmp_path: Path, monkeypatch) -> Path:
 
 def _settings(proj: Path, value: str) -> None:
     (proj / ".vscode" / "settings.json").write_text(
-        '{\n  // comment\n  "python.defaultInterpreterPath": "%s",\n}\n' % value
+        '{\n  // comment\n  "python.defaultInterpreterPath": "%s",\n}\n' % value  # noqa: UP031
     )
 
 

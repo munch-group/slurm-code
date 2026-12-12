@@ -124,7 +124,7 @@ def test_install_failure_reported(remote):
 
 def test_hook_line_sources_installed_hook(remote):
     assert core.setup_env_hook(host="fake").ok
-    r = subprocess.run(
+    r = subprocess.run(  # noqa: UP022
         ["/bin/bash", "--norc", "-c", f"{core.HOOK_BASHRC_LINE}; echo rc=$?"],
         env={"HOME": str(remote), "PATH": "/usr/bin:/bin"},
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,

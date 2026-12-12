@@ -147,7 +147,7 @@ def run(cluster: Cluster, bash: str, cwd: Path, *, pre: str = "", post: str = ""
     base_env = {"PATH": f"{cluster.bin}:/usr/bin:/bin", "HOME": str(t),
                 "USER": "user", "TERM": "dumb"}
     base_env.update(env or {})
-    proc = subprocess.run([bash, "--norc", "--noprofile", "-i", "-c", script], cwd=cwd,
+    proc = subprocess.run([bash, "--norc", "--noprofile", "-i", "-c", script], cwd=cwd,  # noqa: UP022
                           env=base_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True, timeout=timeout)
     return Run(proc, t)

@@ -144,7 +144,7 @@ class Cluster:
         }
         base_env.update(env or {})
         args = [bash, "--norc", "--noprofile"] + (["-i"] if interactive else []) + ["-c", script]
-        proc = subprocess.run(args, cwd=cwd, env=base_env, stdin=subprocess.DEVNULL,
+        proc = subprocess.run(args, cwd=cwd, env=base_env, stdin=subprocess.DEVNULL,  # noqa: UP022
                               stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True, timeout=timeout)
         return Result(proc, out.read_text() if out.exists() else "",
@@ -157,11 +157,11 @@ class Result:
         self.hook_out = hook_out
         self.hook_err = hook_err
         lines = proc.stdout.splitlines()
-        self.rc_line = next((l for l in lines if l.startswith("RC=")), None)
+        self.rc_line = next((l for l in lines if l.startswith("RC=")), None)  # noqa: E741
         sep = lines.index("--LEFTOVER--") if "--LEFTOVER--" in lines else len(lines)
-        self.vars = dict(l.split("=", 1) for l in lines[:sep] if l.startswith("VS_SLURM_"))
-        self.leftover = [l for l in lines[sep + 1:] if "_sc_" in l]
-        self.nocasematch = next((l for l in lines[sep + 1:] if l.startswith("nocasematch")), "")
+        self.vars = dict(l.split("=", 1) for l in lines[:sep] if l.startswith("VS_SLURM_"))  # noqa: E741
+        self.leftover = [l for l in lines[sep + 1:] if "_sc_" in l]  # noqa: E741
+        self.nocasematch = next((l for l in lines[sep + 1:] if l.startswith("nocasematch")), "")  # noqa: E741
 
     def assert_clean(self) -> None:
         assert self.rc_line == "RC=0", self.proc.stdout + self.proc.stderr
@@ -254,8 +254,8 @@ def test_reqnodelist_does_not_shadow_nodelist(bash, cluster, proj):
 # --------------------------------------------------------------------------
 
 def test_cwd_selects_job_among_several(bash, cluster, tmp_path):
-    a = (tmp_path / "a").resolve(); a.mkdir()
-    b = (tmp_path / "b").resolve(); b.mkdir()
+    a = (tmp_path / "a").resolve(); a.mkdir()  # noqa: E702
+    b = (tmp_path / "b").resolve(); b.mkdir()  # noqa: E702
     cluster.add_job("201", str(a))
     cluster.add_job("202", str(b))
     assert cluster.run(bash, a).vars["VS_SLURM_JOB_ID"] == "201"
@@ -263,8 +263,8 @@ def test_cwd_selects_job_among_several(bash, cluster, tmp_path):
 
 
 def test_cwd_in_subdirectory(bash, cluster, tmp_path):
-    a = (tmp_path / "a").resolve(); (a / "sub" / "deeper").mkdir(parents=True)
-    b = (tmp_path / "b").resolve(); b.mkdir()
+    a = (tmp_path / "a").resolve(); (a / "sub" / "deeper").mkdir(parents=True)  # noqa: E702
+    b = (tmp_path / "b").resolve(); b.mkdir()  # noqa: E702
     cluster.add_job("201", str(a))
     cluster.add_job("202", str(b))
     assert cluster.run(bash, a / "sub" / "deeper").vars["VS_SLURM_JOB_ID"] == "201"
@@ -272,7 +272,7 @@ def test_cwd_in_subdirectory(bash, cluster, tmp_path):
 
 def test_longest_workdir_wins(bash, cluster, tmp_path):
     home = tmp_path.resolve()
-    p = (tmp_path / "proj").resolve(); p.mkdir()
+    p = (tmp_path / "proj").resolve(); p.mkdir()  # noqa: E702
     cluster.add_job("201", str(home))   # e.g. job submitted without DIRECTORY
     cluster.add_job("202", str(p))
     assert cluster.run(bash, p).vars["VS_SLURM_JOB_ID"] == "202"
@@ -280,9 +280,9 @@ def test_longest_workdir_wins(bash, cluster, tmp_path):
 
 
 def test_sibling_prefix_is_not_a_match(bash, cluster, tmp_path):
-    proj = (tmp_path / "proj").resolve(); proj.mkdir()
-    proj2 = (tmp_path / "proj2").resolve(); proj2.mkdir()
-    other = (tmp_path / "other").resolve(); other.mkdir()
+    proj = (tmp_path / "proj").resolve(); proj.mkdir()  # noqa: E702
+    proj2 = (tmp_path / "proj2").resolve(); proj2.mkdir()  # noqa: E702
+    other = (tmp_path / "other").resolve(); other.mkdir()  # noqa: E702
     cluster.add_job("201", str(proj))
     cluster.add_job("202", str(other))
     # cwd proj2 matches neither job; two candidates -> ambiguous -> nothing
@@ -292,9 +292,9 @@ def test_sibling_prefix_is_not_a_match(bash, cluster, tmp_path):
 
 
 def test_ambiguous_without_match_sets_nothing(bash, cluster, tmp_path):
-    a = (tmp_path / "a").resolve(); a.mkdir()
-    b = (tmp_path / "b").resolve(); b.mkdir()
-    c = (tmp_path / "c").resolve(); c.mkdir()
+    a = (tmp_path / "a").resolve(); a.mkdir()  # noqa: E702
+    b = (tmp_path / "b").resolve(); b.mkdir()  # noqa: E702
+    c = (tmp_path / "c").resolve(); c.mkdir()  # noqa: E702
     cluster.add_job("201", str(a))
     cluster.add_job("202", str(b))
     r = cluster.run(bash, c)
@@ -317,8 +317,8 @@ def test_root_workdir(bash, cluster, proj):
 
 
 def test_workdir_with_spaces_and_glob_chars(bash, cluster, tmp_path):
-    weird = (tmp_path / "my proj [x]*?").resolve(); weird.mkdir()
-    other = (tmp_path / "my proj x").resolve(); other.mkdir()
+    weird = (tmp_path / "my proj [x]*?").resolve(); weird.mkdir()  # noqa: E702
+    other = (tmp_path / "my proj x").resolve(); other.mkdir()  # noqa: E702
     cluster.add_job("201", str(weird), name="sc-my proj [x]*?-1205")
     cluster.add_job("202", str(other))
     r = cluster.run(bash, weird)

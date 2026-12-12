@@ -30,7 +30,7 @@ def run_command(command):
 
     Raises RuntimeError on non-zero exit code.
     """
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: UP022
         command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
     )
     if result.returncode != 0:
@@ -52,7 +52,7 @@ def run_remote_script(script: str, host: str = "gdk") -> subprocess.CompletedPro
     Unlike :func:`run_remote`, nothing is wrapped in quotes, so arguments
     quoted with :func:`shlex.quote` inside the script arrive intact.
     """
-    return subprocess.run(
+    return subprocess.run(  # noqa: UP022
         ["ssh", host, "bash", "-s"],
         input=script,
         stdout=subprocess.PIPE,
@@ -66,7 +66,7 @@ def check_remote_directory(directory, host="gdk"):
 
     Returns the expanded absolute path if it exists, None otherwise.
     """
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: UP022
         f"ssh {host} 'realpath {directory}'",
         shell=True,
         stdout=subprocess.PIPE,
@@ -78,7 +78,7 @@ def check_remote_directory(directory, host="gdk"):
 
     expanded_path = result.stdout.strip()
 
-    test_result = subprocess.run(
+    test_result = subprocess.run(  # noqa: UP022
         f"ssh {host} 'test -d {expanded_path}'",
         shell=True,
         stdout=subprocess.PIPE,
@@ -409,7 +409,7 @@ def cancel_job(jobid: str, host: str = "gdk") -> None:
 
 def read_remote_bashrc(host: str = "gdk") -> bytes:
     """Content of ~/.bashrc on the remote (b'' if it does not exist)."""
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: UP022
         ["ssh", host, "cat ~/.bashrc 2>/dev/null || true"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -455,7 +455,7 @@ def write_remote_bashrc(content: bytes, host: str = "gdk") -> None:
 
     Writes through a symlinked ~/.bashrc (``cat >``, not ``mv``/``sed -i``).
     """
-    subprocess.run(
+    subprocess.run(  # noqa: UP022
         ["ssh", host, "cp -p ~/.bashrc ~/.bashrc.slurm-code.bak && cat > ~/.bashrc"],
         input=content,
         stdout=subprocess.PIPE,
@@ -467,7 +467,7 @@ def write_remote_bashrc(content: bytes, host: str = "gdk") -> None:
 def add_bashrc_lines(lines, host="gdk"):
     """Append the given slurm-code lines to ~/.bashrc on the remote."""
     snippet = f"\n{BASHRC_MARKER}\n" + "".join(f"{line}\n" for line in lines)
-    subprocess.run(
+    subprocess.run(  # noqa: UP022
         ["ssh", host, "cat >> ~/.bashrc"],
         input=snippet,
         stdout=subprocess.PIPE,
@@ -517,7 +517,7 @@ def submit_and_wait_for_job(sbatch_args, host="gdk") -> tuple[str, str]:
     # preventing VSCode from prompting for the host fingerprint.
     print(f"Waiting for {node} to accept SSH connections...")
     for _ in range(12):
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: UP022
             f"ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new {node} true",
             shell=True,
             stdout=subprocess.PIPE,
@@ -537,7 +537,7 @@ def clear_host_key(node):
     Clearing the old key avoids an interactive fingerprint mismatch prompt
     when VSCode connects.
     """
-    subprocess.run(
+    subprocess.run(  # noqa: UP022
         ["ssh-keygen", "-R", node],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

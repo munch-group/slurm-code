@@ -366,7 +366,7 @@ def test_submit_without_env_still_checks(fake):
 
 
 def test_submit_without_directory_skips_check(fake):
-    r = invoke(["submit"])
+    r = invoke(["submit"])  # noqa: F841
     assert "vscode_check" not in fake.names()
 
 

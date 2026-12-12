@@ -305,7 +305,7 @@ def submit(
             profile=profile_values,
         )
     except EnvError as e:
-        raise click.UsageError(str(e))
+        raise click.UsageError(str(e))  # noqa: B904
     conda_exe = conda_exe or profile_values.get("conda_exe")
     resolved = _resolve_env(host, directory, spec, conda_exe)
     try:
@@ -504,7 +504,7 @@ def reconnect(ctx, directory, pixi, pixi_env, conda, conda_exe, uv, venv, no_env
                 pixi=pixi, pixi_env=pixi_env, conda=conda, uv=uv, venv=venv, no_env=no_env
             )
         except EnvError as e:
-            raise click.UsageError(str(e))
+            raise click.UsageError(str(e))  # noqa: B904
         resolved = _resolve_env(host, directory, spec, conda_exe)
         if resolved is not None and not _prepare_env(
             resolved, node, jobid, host, offer_cancel=False
