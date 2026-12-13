@@ -1,46 +1,47 @@
 {% set pyproject = load_file_data("../pyproject.toml", from_recipe_dir=True) %}
+{% set project = pyproject.get("project") %}
 
 package:
   name: slurm-code
-  version: {{ pyproject.get("project").get("version") }}
+  version: {{ project.get("version") }}
 
 source:
-  git_url: https://github.com/munch-group/slurm-code.git
+  # Build the checked-out tree (in CI: the tagged commit), not the remote
+  # default branch.
+  path: ..
 
 build:
   number: 0
   noarch: python
-  script: python -m pip install . -vv
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
+  # Console scripts from [project.scripts] in pyproject.toml. noarch packages
+  # must declare them here so conda generates them for each platform.
   entry_points:
-    - slurm-code = slurm_code:slurm_code
+    {% for name, target in project.get("scripts", {}).items() %}
+    - {{ name }} = {{ target }}
+    {% endfor %}
 
 requirements:
   host:
-    - python
+    - python {{ project.get("requires-python") }}
     - pip
-    - setuptools>=65.0    
+    - setuptools>=77.0
+    - setuptools-scm
   run:
-    - python >=3.9,<3.14
-    {% for dep in pyproject.get("project").get("dependencies") %}
+    - python {{ project.get("requires-python") }}
+    # Dependencies from [project.dependencies] in pyproject.toml. Conda
+    # package names can differ from PyPI names; edit here if they do.
+    {% for dep in project.get("dependencies") %}
     - {{ dep.lower() }}
     {% endfor %}
-
-channels:  # channels for your library dependencies
-  - conda-forge
-
-dependencies:   # keep this block with only these packages
-  - anaconda-client
-  - conda-build>=25.1.3 # from 25 the output file is a .conda not .tar.bz2
-  - conda-verify
-  - conda-package-handling
-  # - conda-forge/label/python_rc::_python_rc # Dummy package to force selection of python_rc channel when channel_priority is set to strict
 
 test:
   imports:
     - slurm_code
 
 about:
-  home: https://github.com/munch-group/slurm-code.git
+  home: https://github.com/munch-group/slurm-code
   license: MIT
-  dev_url: https://github.com/munch-group/slurm-code.git
+  license_file: LICENSE
+  dev_url: https://github.com/munch-group/slurm-code
   doc_url: https://munch-group.org/slurm-code

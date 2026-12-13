@@ -6,7 +6,6 @@ Everything that talks to the cluster is replaced by fakes recording calls.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List
 
 import pytest
 from click.testing import CliRunner
@@ -20,7 +19,7 @@ PROJ = "/home/u/proj"
 
 class Fake:
     def __init__(self):
-        self.calls: List[tuple] = []
+        self.calls: list[tuple] = []
         self.bashrc = f"# mine\n{HOOK_BASHRC_LINE}\n".encode()
         self.prepare_error = None
         self.login_install_error = None
@@ -31,10 +30,10 @@ class Fake:
     def rec(self, name, *args):
         self.calls.append((name,) + args)
 
-    def names(self) -> List[str]:
+    def names(self) -> list[str]:
         return [c[0] for c in self.calls]
 
-    def get(self, name) -> List[tuple]:
+    def get(self, name) -> list[tuple]:
         return [c for c in self.calls if c[0] == name]
 
 
@@ -367,7 +366,7 @@ def test_submit_without_env_still_checks(fake):
 
 
 def test_submit_without_directory_skips_check(fake):
-    r = invoke(["submit"])
+    r = invoke(["submit"])  # noqa: F841
     assert "vscode_check" not in fake.names()
 
 

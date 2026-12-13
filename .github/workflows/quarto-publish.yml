@@ -1,68 +1,39 @@
-on:
-  push:
-    branches:
-      - main
-
 name: Render and Publish
 
-# you need these permissions to publish to GitHub pages
-permissions: 
-    contents: write
-    pages: write
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# quarto publish pushes the rendered site to the gh-pages branch.
+permissions:
+  contents: write
 
 jobs:
   build-deploy:
     runs-on: ubuntu-latest
-    
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v7
+
+      # The locked pixi environment has quarto, quartodoc and the package
+      # itself (editable), so the API reference documents the current code.
+      - uses: prefix-dev/setup-pixi@v0.11.3
         with:
-          python-version: '3.x' 
-      - run: pip install jupyter #pandas pyyaml tabulate pycryptodome>3.10 pbkdf2 cryptography 
+          locked: true
+          cache: true
+          activate-environment: true
 
-      # - uses: r-lib/actions/setup-r@v2
-      # - uses: r-lib/actions/setup-r-dependencies@v2
-      #   with:
-      #     packages: |
-      #       any::downloadthis
-      #     # extra-packages: |
-      #     #   any::downloadthis
-
-      - name: Set up Quarto
-        uses: quarto-dev/quarto-actions/setup@v2
-        with:
-          # To install LaTeX to build PDF book 
-          tinytex: true 
-          # uncomment below and fill to pin a version
-          # version: SPECIFIC-QUARTO-VERSION-HERE
-
-      - name: Render Quarto Project - default profile
-        uses: quarto-dev/quarto-actions/render@v2
-        env:
-          QUARTO_PROFILE: default
-        with:
-          path: docs
-          to: html
-
-      # - name: Render Quarto Project - draft profile
-      #   uses: quarto-dev/quarto-actions/render@v2
-      #   env:
-      #     QUARTO_PROFILE: slides
-      #   with:
-      #     path: .
-      #     to: html
+      # Generates the API reference (docs/api/, docs/objects.txt), fetches the
+      # cross-reference inventories (docs/_inv/) and renders the site. None of
+      # these generated files are committed.
+      - name: Build docs
+        run: pixi run api
 
       - name: Publish to GitHub Pages
         uses: quarto-dev/quarto-actions/publish@v2
         with:
           target: gh-pages
           path: docs
+          render: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # this secret is always available for github actions
-
-    permissions:
-      contents: write        
-#     pages: write
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

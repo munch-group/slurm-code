@@ -5,10 +5,9 @@ import re
 import shlex
 import subprocess
 import time
-from datetime import datetime
 from dataclasses import dataclass
+from datetime import datetime
 from importlib import resources
-from typing import List, Optional, Tuple
 
 from slurm_code.activation import (
     EnvError,
@@ -31,7 +30,7 @@ def run_command(command):
 
     Raises RuntimeError on non-zero exit code.
     """
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: UP022
         command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
     )
     if result.returncode != 0:
@@ -53,7 +52,7 @@ def run_remote_script(script: str, host: str = "gdk") -> subprocess.CompletedPro
     Unlike :func:`run_remote`, nothing is wrapped in quotes, so arguments
     quoted with :func:`shlex.quote` inside the script arrive intact.
     """
-    return subprocess.run(
+    return subprocess.run(  # noqa: UP022
         ["ssh", host, "bash", "-s"],
         input=script,
         stdout=subprocess.PIPE,
@@ -67,7 +66,7 @@ def check_remote_directory(directory, host="gdk"):
 
     Returns the expanded absolute path if it exists, None otherwise.
     """
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: UP022
         f"ssh {host} 'realpath {directory}'",
         shell=True,
         stdout=subprocess.PIPE,
@@ -79,7 +78,7 @@ def check_remote_directory(directory, host="gdk"):
 
     expanded_path = result.stdout.strip()
 
-    test_result = subprocess.run(
+    test_result = subprocess.run(  # noqa: UP022
         f"ssh {host} 'test -d {expanded_path}'",
         shell=True,
         stdout=subprocess.PIPE,
@@ -107,7 +106,7 @@ def derive_job_name(directory=None):
     return f"{JOB_NAME_PREFIX}{datetime.now().strftime('%Y%m%d-%H%M%S')}"
 
 
-def build_sbatch_args(params) -> List[str]:
+def build_sbatch_args(params) -> list[str]:
     """Build the sbatch argument list from a parameter dict.
 
     The dict may contain keys matching sbatch long-option names (underscores OK).
@@ -263,7 +262,7 @@ class HookSetup:
     newer_kept: bool = False  # a newer hook was installed; left in place
 
 
-def build_env_hook_setup_script(directory: Optional[str] = None) -> str:
+def build_env_hook_setup_script(directory: str | None = None) -> str:
     """Build the remote bash script that installs the hook and removes legacy files.
 
     The script, run with ``bash -s`` on the remote host:
@@ -322,7 +321,7 @@ def build_env_hook_setup_script(directory: Optional[str] = None) -> str:
     return "\n".join(lines) + "\n"
 
 
-def setup_env_hook(directory: Optional[str] = None, host: str = "gdk") -> HookSetup:
+def setup_env_hook(directory: str | None = None, host: str = "gdk") -> HookSetup:
     """Install the static env hook on the remote and remove legacy env files.
 
     The hook (``~/.slurm-code-hook.sh``) looks up the slurm-code job running
@@ -341,7 +340,7 @@ def setup_env_hook(directory: Optional[str] = None, host: str = "gdk") -> HookSe
 
 
 def run_preflight(
-    spec: EnvSpec, directory: str, host: str = "gdk", conda_exe: Optional[str] = None
+    spec: EnvSpec, directory: str, host: str = "gdk", conda_exe: str | None = None
 ) -> ResolvedEnv:
     """Check the requested environment on the login node, before ``sbatch``.
 
@@ -355,7 +354,7 @@ def run_preflight(
     return parse_preflight(spec, directory, result.stdout)
 
 
-def install_env_on_login(resolved: ResolvedEnv, host: str = "gdk") -> Optional[str]:
+def install_env_on_login(resolved: ResolvedEnv, host: str = "gdk") -> str | None:
     """Install a pixi environment on the login node (no-op for conda/uv).
 
     Returns None on success, else the tail of pixi's error output.
@@ -369,7 +368,7 @@ def install_env_on_login(resolved: ResolvedEnv, host: str = "gdk") -> Optional[s
     return "\n".join(lines[-15:]) or "pixi install failed"
 
 
-def prepare_env_on_node(resolved: ResolvedEnv, node: str) -> Optional[int]:
+def prepare_env_on_node(resolved: ResolvedEnv, node: str) -> int | None:
     """Install (pixi) and warm up the environment on the allocated node.
 
     Returns the seconds it took. Raises EnvError on failure.
@@ -410,7 +409,7 @@ def cancel_job(jobid: str, host: str = "gdk") -> None:
 
 def read_remote_bashrc(host: str = "gdk") -> bytes:
     """Content of ~/.bashrc on the remote (b'' if it does not exist)."""
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: UP022
         ["ssh", host, "cat ~/.bashrc 2>/dev/null || true"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -426,7 +425,7 @@ def has_hook_line(bashrc: bytes) -> bool:
     return HOOK_SCRIPT.encode() in bashrc
 
 
-def remove_legacy_pixi_lines(bashrc: bytes) -> Tuple[bytes, int]:
+def remove_legacy_pixi_lines(bashrc: bytes) -> tuple[bytes, int]:
     """Remove the unsafe relative pixi line(s) written by slurm-code <= 0.1.32.
 
     Only lines that are exactly that line (ignoring surrounding whitespace)
@@ -456,7 +455,7 @@ def write_remote_bashrc(content: bytes, host: str = "gdk") -> None:
 
     Writes through a symlinked ~/.bashrc (``cat >``, not ``mv``/``sed -i``).
     """
-    subprocess.run(
+    subprocess.run(  # noqa: UP022
         ["ssh", host, "cp -p ~/.bashrc ~/.bashrc.slurm-code.bak && cat > ~/.bashrc"],
         input=content,
         stdout=subprocess.PIPE,
@@ -468,7 +467,7 @@ def write_remote_bashrc(content: bytes, host: str = "gdk") -> None:
 def add_bashrc_lines(lines, host="gdk"):
     """Append the given slurm-code lines to ~/.bashrc on the remote."""
     snippet = f"\n{BASHRC_MARKER}\n" + "".join(f"{line}\n" for line in lines)
-    subprocess.run(
+    subprocess.run(  # noqa: UP022
         ["ssh", host, "cat >> ~/.bashrc"],
         input=snippet,
         stdout=subprocess.PIPE,
@@ -478,7 +477,7 @@ def add_bashrc_lines(lines, host="gdk"):
     )
 
 
-def submit_and_wait_for_job(sbatch_args, host="gdk") -> Tuple[str, str]:
+def submit_and_wait_for_job(sbatch_args, host="gdk") -> tuple[str, str]:
     """Submit a SLURM job and wait for it to start running.
 
     *sbatch_args* is the argument list from :func:`build_sbatch_args`.
@@ -518,7 +517,7 @@ def submit_and_wait_for_job(sbatch_args, host="gdk") -> Tuple[str, str]:
     # preventing VSCode from prompting for the host fingerprint.
     print(f"Waiting for {node} to accept SSH connections...")
     for _ in range(12):
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: UP022
             f"ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new {node} true",
             shell=True,
             stdout=subprocess.PIPE,
@@ -538,7 +537,7 @@ def clear_host_key(node):
     Clearing the old key avoids an interactive fingerprint mismatch prompt
     when VSCode connects.
     """
-    subprocess.run(
+    subprocess.run(  # noqa: UP022
         ["ssh-keygen", "-R", node],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

@@ -10,12 +10,11 @@ from __future__ import annotations
 import subprocess
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import pytest
 
-from test_env_hook import BASHES, HOOK, Cluster
-from test_env_hook import _write_exe as _write_exe_flat
+from .test_env_hook import BASHES, HOOK, Cluster
+from .test_env_hook import _write_exe as _write_exe_flat
 
 
 def _write_exe(path: Path, content: str) -> None:
@@ -66,7 +65,7 @@ echo ". \\"$p/etc/conda/activate.d/x.sh\\""
         return (f"slurm-code;v=1;env=pixi;penv={env};manifest={self.proj}/pixi.toml;"
                 f"prefix={prefix};pixi={exe}")
 
-    def pixi_calls(self) -> List[str]:
+    def pixi_calls(self) -> list[str]:
         return self.pixi_log.read_text().splitlines()
 
     # -- conda -------------------------------------------------------------
@@ -87,7 +86,7 @@ echo "export PATH='$3/bin:$PATH'"
 """)
         return f"slurm-code;v=1;env=conda;prefix={prefix};conda={base}/bin/conda"
 
-    def conda_calls(self) -> List[str]:
+    def conda_calls(self) -> list[str]:
         return self.conda_log.read_text().splitlines()
 
     # -- uv ----------------------------------------------------------------
@@ -104,7 +103,7 @@ class Run:
         self.err1 = (tmp / "p1.err").read_text() if (tmp / "p1.err").exists() else ""
         self.err2 = (tmp / "p2.err").read_text() if (tmp / "p2.err").exists() else ""
         self.out2 = (tmp / "p2.out").read_text() if (tmp / "p2.out").exists() else ""
-        self.v: Dict[str, str] = {}
+        self.v: dict[str, str] = {}
         for line in proc.stdout.splitlines():
             if line.startswith("@"):
                 k, _, val = line[1:].partition("=")
@@ -115,7 +114,7 @@ class Run:
 
 
 def run(cluster: Cluster, bash: str, cwd: Path, *, pre: str = "", post: str = "",
-        prompts: int = 1, env: Optional[Dict[str, str]] = None, timeout: float = 60) -> Run:
+        prompts: int = 1, env: dict[str, str] | None = None, timeout: float = 60) -> Run:
     """Source the hook (phase 1), run *post* (rest of .bashrc), then *prompts*
     simulated prompts (phase 2), then dump state as @KEY=VALUE lines."""
     t = cluster.tmp
@@ -148,7 +147,7 @@ def run(cluster: Cluster, bash: str, cwd: Path, *, pre: str = "", post: str = ""
     base_env = {"PATH": f"{cluster.bin}:/usr/bin:/bin", "HOME": str(t),
                 "USER": "user", "TERM": "dumb"}
     base_env.update(env or {})
-    proc = subprocess.run([bash, "--norc", "--noprofile", "-i", "-c", script], cwd=cwd,
+    proc = subprocess.run([bash, "--norc", "--noprofile", "-i", "-c", script], cwd=cwd,  # noqa: UP022
                           env=base_env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True, timeout=timeout)
     return Run(proc, t)
@@ -370,7 +369,7 @@ def test_opt_out(bash, cluster, proj, env):
 @pytest.mark.parametrize("kind", ["pixi", "conda", "uv"])
 def test_not_in_pixi_shell(bash, cluster, proj, env, kind):
     # `pixi shell` activates its own environment and wants the prompt fast.
-    from test_env_hook import _fake_parent
+    from .test_env_hook import _fake_parent
     cluster.add_job("301", str(proj), comment=getattr(env, kind)())
     r = run(cluster, bash, proj, env=_fake_parent(cluster.tmp, "pixi", "shell"))
     assert r["PC_AFTER_RC"] == "" and r["PROMPT_COMMAND"] == ""

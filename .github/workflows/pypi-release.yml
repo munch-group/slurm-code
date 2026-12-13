@@ -51,12 +51,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         persist-credentials: false
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.x"
 
@@ -67,7 +67,7 @@ jobs:
       run: python3 -m build --wheel
 
     - name: Store the wheel
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: python-wheel
         path: dist/*.whl
@@ -89,7 +89,7 @@ jobs:
   #       os: [ubuntu-latest, macos-14, windows-latest]
   #
   #   steps:
-  #   - uses: actions/checkout@v4
+  #   - uses: actions/checkout@v7
   #     with:
   #       persist-credentials: false
   #
@@ -103,7 +103,7 @@ jobs:
   #   - name: Build wheels
   #     uses: pypa/cibuildwheel@v2.22
   #     env:
-  #       CIBW_BUILD: cp39-* cp310-* cp311-* cp312-* cp313-*
+  #       CIBW_BUILD: cp311-* cp312-* cp313-* cp314-*
   #       # Skip musllinux (not commonly needed) and 32-bit builds
   #       CIBW_SKIP: "*-musllinux_* *-win32 *-manylinux_i686"
   #       # Build ARM64 wheels on Linux using QEMU
@@ -114,7 +114,7 @@ jobs:
   #       CIBW_ARCHS_WINDOWS: AMD64
   #
   #   - name: Store the wheels
-  #     uses: actions/upload-artifact@v4
+  #     uses: actions/upload-artifact@v7
   #     with:
   #       name: python-wheels-${{ matrix.os }}
   #       path: wheelhouse/*.whl
@@ -126,10 +126,16 @@ jobs:
     - build-sdist
     - build-wheel  # Change to "build-wheels" if using platform-specific builds
     runs-on: ubuntu-latest
+    # id-token lets the job use PyPI Trusted Publishing (OIDC), which needs no
+    # stored secret: add this repository and workflow as a trusted publisher on
+    # PyPI, then delete the PYPI_API_TOKEN secret. While the secret exists it
+    # is used instead.
+    permissions:
+      id-token: write
 
     steps:
     - name: Download all artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         path: dist/
         pattern: python-*
@@ -138,7 +144,6 @@ jobs:
     - name: Publish distribution to PyPI
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
-        user: __token__
-        password: ${{ secrets.PYPI_API_TOKEN }}
-        skip-existing: true      
+        password: ${{ secrets.PYPI_API_TOKEN }}  # empty -> Trusted Publishing
+        skip-existing: true
         

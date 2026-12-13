@@ -1,19 +1,19 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-scm"]
+requires = ["setuptools>=77.0", "setuptools-scm"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "slurm-code"
 version = "1.0.7"
-description = "Project description"
+description = "Command line tool for launching VS Code on a SLURM compute node"
 authors = [
-    {name = "Your Name", email = "your@email.com"}
+    {name = "Kasper Munch", email = "kaspermunch@birc.au.dk"}
 ]
 readme = "README.md"
-license = {text = "MIT"}
-requires-python = ">=3.9,<3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
 classifiers = [
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
 ]
@@ -29,6 +29,18 @@ Documentation = "https://munch-group.org/slurm-code"
 [project.scripts]
 slurm-code = "slurm_code:slurm_code"
 
+[tool.pytest.ini_options]
+testpaths = ["test"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.ruff]
+extend-exclude = ["docs/_extensions"]
+
+[tool.ruff.lint]
+# pyflakes, import order, pyupgrade (for requires-python), bugbear, and
+# pycodestyle's error-level checks.
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
 [tool.setuptools]
 include-package-data = true
 
@@ -37,19 +49,20 @@ where = ["src"]
 exclude = ["test*"]
 
 [tool.setuptools.package-data]
-slurm_code = ["data/*.txt", "data/*.csv", "data/*.pickle", "data/*.h5", "data/*.sh"]
+slurm_code = ["py.typed", "data/*.txt", "data/*.csv", "data/*.pickle", "data/*.h5", "data/*.sh"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge", "munch-group"]
 platforms = ["osx-arm64", "linux-64", "win-64"]
 
 [tool.pixi.dependencies]
-python = ">=3.9,<3.14"
+python = ">=3.11"
 click = ">=8.0"
 pytest = "*"
 jupyter = "*"
 quarto = "*"
 quartodoc = "*"
+griffe = "<2"  # quartodoc 0.11 fails with griffe 2 (parse_numpy keyword change)
 nbconvert = "*"
 anthropic = "*"
 pip = ">=26.3,<27"
@@ -62,23 +75,21 @@ seaborn = "*"
 nbdime = "*"
 r-rsvg = "*"
 tqdm = ">=4.67.3,<5"
+ruff = ">=0.17.7,<0.18"
 
-# [tool.pixi.pypi-dependencies]
-# slurm-code = { path = ".", editable = true }
+# The package itself, installed in editable mode so tests, notebooks and
+# docs always import the working tree.
+[tool.pixi.pypi-dependencies]
+slurm-code = { path = ".", editable = true }
 
 [tool.pixi.environments]
 default = {solve-group = "default"}
 
-[tool.pixi.tasks.init]
-cmd = "python ./scripts/rename.py && gh repo set-default https://github.com/munch-group/$(basename $(git rev-parse --show-toplevel)) && git add src && git add -u"
-
-[tool.pixi.tasks.install-dev]
-cmd = "pip install --no-build-isolation --force-reinstall --no-deps ."
-description = "Install phasic in development mode with FFI support"
-
 [tool.pixi.tasks.notebook]
 args = [ { "arg" = "notebook" } ]
-cmd = "jupyter nbconvert --log-level=WARN --to notebook --execute --inplace --TagRemovePreprocessor.enabled=True --TagRemovePreprocessor.remove_cell_tags='{\"skip-execution\"}' {{ notebook }}"
+# Cells tagged "skip-execution" are skipped by nbclient by default. Do not add
+# TagRemovePreprocessor here: combined with --inplace it deletes those cells.
+cmd = "jupyter nbconvert --log-level=WARN --to notebook --execute --inplace {{ notebook }}"
 
 [tool.pixi.tasks.api]
 cmd = "./scripts/docs-build-render.sh"
@@ -93,31 +104,39 @@ cmd = "git clean -id"
 description = "Removes untracked files and directories but respects your .gitignores"
 
 [tool.pixi.tasks.test]
-cmd = "mkdir -p tests/pytest/tmp && jupyter nbconvert docs/pages/tutorial/*.ipynb --to script --TagRemovePreprocessor.enabled=True --TagRemovePreprocessor.remove_cell_tags='{\"skip-execution\"}' --output-dir tests/pytest/tmp && pytest tests/pytest/"
+cmd = "pytest"
 description = "Run tests"
+
+[tool.pixi.tasks.lint]
+cmd = "ruff check ."
+description = "Lint Python code and notebooks"
+
+[tool.pixi.tasks.format]
+cmd = "ruff format"
+description = "Format Python code and notebooks"
 
 [tool.pixi.tasks.commit]
 cmd = "./scripts/git-commit.sh"
 
 [tool.pixi.tasks.bump]
 args = [
-  { "arg" = "kind", "default" = "patch" },  # can be patch, minor, major
-  { "arg" = "flag", "default" = "" },     # can be --pre, --release
+  { "arg" = "kind", "default" = "patch" },  # patch, minor, major, pre (next rc) or release (drop rc)
+  { "arg" = "flag", "default" = "" },     # --pre to make a patch/minor/major bump an rc
 ]
 cmd = "./scripts/bump_version.py --{{ kind }} {{ flag }} && git add pyproject.toml && git commit -m '{{ kind }} {{ flag }} version bump'"
 
 [tool.pixi.tasks.release]
 args = [
-  { "arg" = "kind", "default" = "patch" },  # can be patch, minor, major
-  { "arg" = "flag", "default" = "" },     # can be --pre, --release
+  { "arg" = "kind", "default" = "patch" },  # patch, minor, major, pre (next rc) or release (drop rc)
+  { "arg" = "flag", "default" = "" },     # --pre to make a patch/minor/major bump an rc
 ]
 cmd = "./scripts/bump_version.py --{{ kind }} {{ flag }} && git add pyproject.toml && git commit -m '{{ kind }} {{ flag }} version bump' && git push && ./scripts/github-release.sh"
 description = "Bump version patch and push tag to build/upload conda/pypi packages"
 
 [tool.pixi.tasks.version]
 args = [
-  { "arg" = "kind", "default" = "patch" },  # can be patch, minor, major
-  { "arg" = "flag", "default" = "" },     # can be --pre, --release
+  { "arg" = "kind", "default" = "patch" },  # patch, minor, major, pre (next rc) or release (drop rc)
+  { "arg" = "flag", "default" = "" },     # --pre to make a patch/minor/major bump an rc
 ]
 cmd = "./scripts/bump_version.py --{{ kind }} {{ flag }} && git add pyproject.toml && git commit -m '{{ kind }} {{ flag }} version bump' && git push && ./scripts/github-release.sh"
 depends-on = ["test", "api", "docs", "commit"]

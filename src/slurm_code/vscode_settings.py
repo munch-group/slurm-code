@@ -13,7 +13,6 @@ import json
 import posixpath
 import re
 import shlex
-from typing import Dict, Optional
 
 SETTINGS_FILE = ".vscode/settings.json"
 SETTING_KEY = "python.defaultInterpreterPath"
@@ -71,7 +70,7 @@ def strip_jsonc(text: str) -> str:
     return "".join(out)
 
 
-def read_interpreter_setting(text: str) -> Optional[str]:
+def read_interpreter_setting(text: str) -> str | None:
     """Return ``python.defaultInterpreterPath`` from settings text, if set."""
     try:
         data = json.loads(strip_jsonc(text))
@@ -83,7 +82,7 @@ def read_interpreter_setting(text: str) -> Optional[str]:
     return value if isinstance(value, str) else None
 
 
-def resolve_interpreter_path(value: str, directory: str, home: str) -> Optional[str]:
+def resolve_interpreter_path(value: str, directory: str, home: str) -> str | None:
     """Turn the setting into an absolute path on the cluster.
 
     Returns None when the value is not a path we can check: empty, a bare
@@ -109,7 +108,7 @@ def resolve_interpreter_path(value: str, directory: str, home: str) -> Optional[
     return posixpath.normpath(v)
 
 
-def env_root(fields: Dict[str, str]) -> Optional[str]:
+def env_root(fields: dict[str, str]) -> str | None:
     """Directory of the activated environment, from job-comment style fields."""
     kind = fields.get("env")
     if kind in ("pixi", "conda"):
@@ -130,9 +129,9 @@ def read_settings_script(directory: str) -> str:
     ]) + "\n"
 
 
-def parse_settings_output(stdout: str) -> Dict[str, str]:
+def parse_settings_output(stdout: str) -> dict[str, str]:
     """Parse :func:`read_settings_script` output into ``home`` and ``settings``."""
-    result: Dict[str, str] = {}
+    result: dict[str, str] = {}
     lines = stdout.splitlines()
     for idx, line in enumerate(lines):
         if line.startswith("SC:home=") and "home" not in result:
@@ -147,7 +146,7 @@ def parse_settings_output(stdout: str) -> Dict[str, str]:
     return result
 
 
-def check_path_script(path: str, root: Optional[str]) -> str:
+def check_path_script(path: str, root: str | None) -> str:
     """Bash script reporting whether *path* is runnable and where it really lives.
 
     Prints the physical directory of the interpreter (symlinks in the
@@ -170,8 +169,8 @@ def check_path_script(path: str, root: Optional[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _values(stdout: str) -> Dict[str, str]:
-    values: Dict[str, str] = {}
+def _values(stdout: str) -> dict[str, str]:
+    values: dict[str, str] = {}
     for line in stdout.splitlines():
         if line.startswith("SC:") and "=" in line:
             key, _, value = line[3:].partition("=")
@@ -183,9 +182,9 @@ def build_warning(
     value: str,
     path: str,
     check_stdout: str,
-    env_description: Optional[str],
-    root: Optional[str],
-) -> Optional[str]:
+    env_description: str | None,
+    root: str | None,
+) -> str | None:
     """Decide what (if anything) to warn about, from :func:`check_path_script` output."""
     values = _values(check_stdout)
     shown = value if value == path else f"{value} (= {path})"
@@ -219,10 +218,10 @@ def build_warning(
 
 def interpreter_warning(
     directory: str,
-    fields: Dict[str, str],
-    env_description: Optional[str],
+    fields: dict[str, str],
+    env_description: str | None,
     host: str = "gdk",
-) -> Optional[str]:
+) -> str | None:
     """Check the project's VSCode interpreter setting on *host*.
 
     *fields* are the job-comment fields of the environment terminals will

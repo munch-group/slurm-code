@@ -1,0 +1,160 @@
+/*-- scss:defaults --*/
+
+// Dark version of Quarto's default (Bootstrap) theme, using the colour
+// palette of the Bootswatch "darkly" theme. Only colours are taken from
+// darkly: fonts, heading sizes, spacing and component rules stay as in the
+// default theme. Values are copied from Quarto's bundled darkly.scss.
+
+// Colour system
+//
+// $gray-600, $gray-800, $border-color, $text-muted and $card-cap-bg are set
+// without !default: Quarto assigns them earlier, in its functions section,
+// so !default would be ignored for these.
+
+$white:    #fff !default;
+$gray-100: #f8f9fa !default;
+$gray-200: #ebebeb !default;
+$gray-300: #dee2e6 !default;
+$gray-400: #ced4da !default;
+$gray-500: #adb5bd !default;
+$gray-600: #888;
+$gray-700: #444 !default;
+$gray-800: #303030;
+$gray-900: #222 !default;
+$black:    #000 !default;
+
+$blue:    #375a7f !default;
+$indigo:  #6610f2 !default;
+$purple:  #6f42c1 !default;
+$pink:    #e83e8c !default;
+$red:     #e74c3c !default;
+$orange:  #fd7e14 !default;
+$yellow:  #f39c12 !default;
+$green:   #00bc8c !default;
+$teal:    #20c997 !default;
+$cyan:    #3498db !default;
+
+// Body
+
+$body-bg:    $gray-900 !default;
+$body-color: $white !default;
+
+@function body-mix($weight) {
+  @return mix($body-bg, $body-color, $weight);
+}
+
+// Bootstrap 5.3 derives these from the light greys, and darkly does not set
+// them. Use Bootstrap's own dark-mode formulas with darkly's greys instead.
+$body-emphasis-color: $white !default;
+$body-secondary-bg:   $gray-800 !default;
+$body-tertiary-bg:    mix($gray-800, $gray-900, 50%) !default;
+$border-color:        $gray-700;
+
+// Theme colours
+
+$primary:   $blue !default;
+$secondary: body-mix(85%) !default;
+$success:   $green !default;
+$info:      $cyan !default;
+$warning:   $yellow !default;
+$danger:    $red !default;
+$light:     body-mix(65%) !default;
+$dark:      body-mix(95%) !default;
+
+// darkly lowers this so white text is used on its (fairly light) theme
+// colours, e.g. on buttons.
+$min-contrast-ratio: 1.9 !default;
+
+// Links and text
+
+$link-color: $success !default;
+// darkly's own value, body-mix(75%) = #595959, is too faint on #222
+// (contrast ~2.4:1); use darkly's $gray-600 instead (~4.9:1).
+$text-muted: $gray-600;
+
+// Component colours
+
+$table-border-color: body-mix(85%) !default;
+
+// darkly uses light inputs. The border colour is Quarto's override for
+// darkly (darkly itself sets it to the body background).
+$input-bg:                $body-color !default;
+$input-color:             body-mix(95%) !default;
+$input-border-color:      $gray-500 !default;
+$input-group-addon-color: body-mix(65%) !default;
+$input-group-addon-bg:    body-mix(85%) !default;
+$input-placeholder-color: body-mix(75%) !default;
+
+$form-check-input-bg:        $body-color !default;
+$form-select-disabled-color: body-mix(75%) !default;
+$form-file-button-color:     $input-group-addon-color !default;
+$form-file-button-bg:        $input-group-addon-bg !default;
+$form-file-button-hover-bg:  darken($form-file-button-bg, 5%) !default;
+
+$dropdown-bg:               $body-bg !default;
+$dropdown-border-color:     body-mix(85%) !default;
+$dropdown-divider-bg:       body-mix(85%) !default;
+$dropdown-link-color:       $body-color !default;
+$dropdown-link-hover-color: $body-color !default;
+$dropdown-link-hover-bg:    $primary !default;
+
+$nav-link-disabled-color:     body-mix(65%) !default;
+$nav-tabs-border-color:       body-mix(85%) !default;
+$nav-tabs-link-active-color:  $body-color !default;
+
+// Navbar: darkly's primary colour with light grey text. The default theme
+// would otherwise use Quarto's own navbar blue (#517699). The fg/hl values
+// are Quarto's overrides for darkly.
+$navbar-bg: $primary !default;
+$navbar-fg: $gray-300 !default;
+$navbar-hl: $white !default;
+
+$navbar-dark-color:                 rgba($body-color, .6) !default;
+$navbar-dark-hover-color:           $body-color !default;
+$navbar-light-color:                rgba($body-bg, .7) !default;
+$navbar-light-hover-color:          $body-bg !default;
+$navbar-light-active-color:         $body-bg !default;
+$navbar-light-toggler-border-color: rgba($body-bg, .1) !default;
+
+$pagination-color:                 $body-color !default;
+$pagination-bg:                    $success !default;
+$pagination-border-color:          transparent !default;
+$pagination-hover-color:           $body-color !default;
+$pagination-hover-bg:              lighten($success, 10%) !default;
+$pagination-hover-border-color:    transparent !default;
+$pagination-active-bg:             $pagination-hover-bg !default;
+$pagination-active-border-color:   transparent !default;
+$pagination-disabled-color:        $body-color !default;
+$pagination-disabled-bg:           darken($success, 15%) !default;
+$pagination-disabled-border-color: transparent !default;
+
+$card-cap-bg: body-mix(85%);
+$card-bg:     body-mix(95%) !default;
+
+$popover-bg:        body-mix(95%) !default;
+$popover-header-bg: body-mix(85%) !default;
+
+$toast-background-color:        body-mix(85%) !default;
+$toast-header-background-color: body-mix(95%) !default;
+
+$modal-content-bg:           body-mix(95%) !default;
+$modal-content-border-color: body-mix(85%) !default;
+$modal-header-border-color:  body-mix(85%) !default;
+
+$progress-bg: body-mix(85%) !default;
+
+$list-group-color:         $body-color !default;
+$list-group-bg:            body-mix(95%) !default;
+$list-group-border-color:  body-mix(85%) !default;
+$list-group-hover-bg:      body-mix(85%) !default;
+$list-group-action-active-bg: $body-bg !default;
+
+// darkly's breadcrumb background ($breadcrumb-bg) is left out: without
+// darkly's breadcrumb padding it renders as a cramped grey bar.
+
+$btn-close-color: $body-color !default;
+
+// Code: inline code uses the body text colour rather than Quarto's purple.
+$pre-color: inherit !default;
+
+/*-- scss:rules --*/

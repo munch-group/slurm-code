@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 
 import argparse
+import os
 import re
 import subprocess
-import time
-import os
 import sys
+import time
 
 USAGE = """
 Use like this:
@@ -26,7 +26,7 @@ Host cn-* gn-* s21n* s22n*
 
 def run_command(command):
     """Run a shell command and return the output."""
-    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)  # noqa: UP022
     if result.returncode != 0:
         print(f"Error: {result.stderr.strip(), result.stdout.strip()}", file=sys.stderr)
         sys.exit(result.returncode)
@@ -48,14 +48,14 @@ def check_remote_directory(directory, use_ssh=True):
     if use_ssh:
         command = f"ssh gdk '{command}'"
 
-    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)  # noqa: UP022
     if result.returncode == 0:
         expanded_path = result.stdout.strip()
         # Verify it's actually a directory
         test_cmd = f"test -d {expanded_path}"
         if use_ssh:
             test_cmd = f"ssh gdk '{test_cmd}'"
-        test_result = subprocess.run(test_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        test_result = subprocess.run(test_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)  # noqa: UP022
         if test_result.returncode == 0:
             return expanded_path
     return None
